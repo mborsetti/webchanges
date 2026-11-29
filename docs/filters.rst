@@ -640,7 +640,7 @@ indent level of 4.
 ..tip:: For a more compact and legible output, use :ref:`jsontoyaml` instead.
 
 If the job directive ``monospace`` is unset, to improve the readability in HTML reports this filter will set it to
-``true``. To override, add the directive ``monospace: true`` to the job (see :ref:`here <monospace>`).
+``true``. To override, add the directive ``monospace: false`` to the job (see :ref:`here <monospace>`).
 
 
 Optional sub-directives
