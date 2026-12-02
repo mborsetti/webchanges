@@ -412,11 +412,26 @@ To use it:
    Alternatively, ``connect_over_cdp: true`` attaches to the default endpoint
    ``ws://127.0.0.1:58489/devtools/browser``.
 
-All jobs that use ``connect_over_cdp`` are run on a single dedicated worker thread, so each unique CDP URL only
-requires a manual browser authorization once per run, regardless of how many jobs reference it. The connected
-browser is then cached for the lifetime of the :program:`webchanges` process, so consecutive runs (e.g. ``--test``
-cycles) reuse the same connection. To disable caching (open and close a new CDP connection for every job), set
-the environment variable ``WEBCHANGES_BROWSER_CDP_CACHE=0``.
+If your browser host supplies a complete browser-level ``wss://`` URL, put it in the ``CDP_WS_URL``
+environment variable and use the :ref:`!env tag <environment_variables>` in the job. Keep the URL's path and
+query string intact because they can contain credentials. See the
+`Cloudbrowser connection guide <https://cloudbrowser.tv/docs/connections>`__ for one example of a host-issued
+URL.
+
+.. code-block:: yaml
+
+   url: https://example.org/
+   use_browser: true
+   connect_over_cdp: !env '${CDP_WS_URL}'
+
+Run ``webchanges --test 1`` if this is the first job in the file. The job uses the running browser's profile.
+Use a dedicated browser for monitoring, especially if jobs set :ref:`cookies` in that profile.
+
+All jobs that use ``connect_over_cdp`` are run on a single dedicated worker thread. If your browser requires
+manual authorization, you only need to approve each unique endpoint once per run, regardless of how many
+jobs use it. The connected browser is cached for the lifetime of the :program:`webchanges` process, so
+consecutive runs (e.g. ``--test`` cycles) reuse the connection. Set ``WEBCHANGES_BROWSER_CDP_CACHE=0`` to
+open and close a new CDP connection for every job. Disconnecting leaves the host's browser running.
 
 
 .. _overriding_content_encoding:
