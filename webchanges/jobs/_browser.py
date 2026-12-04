@@ -117,11 +117,7 @@ def _acquire_cdp_browser(
 
     if not use_cache:
         p = stack.enter_context(sync_playwright_fn())
-        browser = p.chromium.connect_over_cdp(
-            cdp_url,
-            timeout=0,
-            is_local=True,
-        )
+        browser = p.chromium.connect_over_cdp(cdp_url, timeout=0)
         return p, browser, False
 
     cache = _cdp_cache
@@ -141,11 +137,7 @@ def _acquire_cdp_browser(
         except Exception:  # noqa: BLE001, S110  best-effort cleanup of stale handle
             pass
 
-    browser = cache.playwright.chromium.connect_over_cdp(
-        cdp_url,
-        timeout=0,
-        is_local=True,
-    )
+    browser = cache.playwright.chromium.connect_over_cdp(cdp_url, timeout=0)
     cache.browsers[cdp_url] = browser
     return cache.playwright, browser, False
 

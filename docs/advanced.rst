@@ -412,6 +412,9 @@ To use it:
    Alternatively, ``connect_over_cdp: true`` attaches to the default endpoint
    ``ws://127.0.0.1:58489/devtools/browser``.
 
+The job runs in the attached browser's own profile, so anything it changes there (e.g. :ref:`cookies` set by the job)
+persists after the run. Attach to a browser dedicated to monitoring, not the one you browse with.
+
 All jobs that use ``connect_over_cdp`` are run on a single dedicated worker thread, so each unique CDP URL only
 requires a manual browser authorization once per run, regardless of how many jobs reference it. The connected
 browser is then cached for the lifetime of the :program:`webchanges` process, so consecutive runs (e.g. ``--test``

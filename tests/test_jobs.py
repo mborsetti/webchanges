@@ -1871,7 +1871,7 @@ def test_acquire_cdp_browser_caches_and_releases(reset_cdp_cache: None, monkeypa
             closed.append(True)
 
     class FakeChromium:
-        def connect_over_cdp(self, cdp_url: str, timeout: int = 0, is_local: bool = True) -> FakeBrowser:
+        def connect_over_cdp(self, cdp_url: str, timeout: int = 0) -> FakeBrowser:
             return FakeBrowser()
 
     class FakePlaywright:
