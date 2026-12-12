@@ -530,3 +530,58 @@ If no verbosity is specified, ``--log-file`` implies ``-v``; a ``-vv`` or ``-vvv
 (the verbosity is never lowered).
 
 .. versionadded:: 3.27
+
+
+.. _environment_variables_reference:
+
+Environment variables
+---------------------
+:program:`webchanges` reads the environment variables below; where a directive or a configuration setting does the
+same thing, it takes precedence over the variable.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 48 30
+
+   * - Variable
+     - Effect
+     - Precedence
+   * - ``HTTPS_PROXY``, ``HTTP_PROXY``
+     - The proxy server for the jobs whose ``url`` starts with ``https://`` or ``http://`` respectively, browser jobs
+       included. Only the upper-case names are read.
+     - The job's :ref:`proxy` directive.
+   * - ``GEMINI_API_KEY``
+     - The Google AI Studio API key of the :ref:`ai_google <ai_google_diff>` differ and of the AI summary of the
+       :ref:`image <image_diff>` differ.
+     - None.
+   * - ``GOOGLE_AI_API_KEY``
+     - Deprecated name of ``GEMINI_API_KEY``, read only when that is not set, with a deprecation warning.
+     - ``GEMINI_API_KEY``.
+   * - ``TELEGRAM_BOT_TOKEN``
+     - The bot token of the :ref:`telegram` reporter.
+     - The reporter's ``bot_token`` setting, unless it is empty or ``null``.
+   * - ``WEBCHANGES_BROWSER_PATH``
+     - The browser executable that every browser job launches.
+     - The job's :ref:`executable_path` directive.
+   * - ``WEBCHANGES_BROWSER_CDP_CACHE``
+     - ``0`` stops :ref:`connect_over_cdp` jobs from reusing a cached connection, so that each job opens and closes
+       its own.
+     - None.
+   * - ``EDITOR``, ``VISUAL``
+     - The editor (a command, with any arguments) opened by ``--edit-jobs``, ``--edit-config`` and ``--edit-hooks``.
+       Without either, Windows opens Notepad and other systems exit with an error.
+     - ``EDITOR`` over ``VISUAL``.
+   * - ``COLUMNS``
+     - The width, in characters, to which ``--help`` wraps its text. Defaults to 79.
+     - None.
+
+Your jobs and configuration files can also insert the value of any environment variable with the ``!env`` tag; see
+:ref:`environment_variables`.
+
+:program:`webchanges` sets environment variables for the commands it runs: the job's details for the :ref:`execute`
+and ``shellpipe`` filters, and the report's for the :ref:`run_command` reporter (both listed in their sections). With
+``-vv`` or ``-vvv`` it sets ``DEBUG``, replacing any value you gave it, to turn on Playwright's API logging, and
+removes it when the run ends.
+
+The packages that :program:`webchanges` uses read their own environment variables, for example Playwright's
+``PLAYWRIGHT_BROWSERS_PATH``; see their documentation.

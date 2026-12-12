@@ -579,17 +579,17 @@ For more complex selections, use the :ref:`css` or :ref:`xpath` filters.
 The data to be filtered is passed as the input to a command to be run, and the output from the command is used in
 :program:`webchanges`'s next step. All environment variables are preserved and the following ones added:
 
-+-----------------------------+-------------------------------------------------------------------------+
-| Environment variable        | Description                                                             |
-+=============================+=========================================================================+
-| ``WEBCHANGES_JOB_JSON``     | All job parameters in JSON format                                       |
-+-----------------------------+-------------------------------------------------------------------------+
-| ``WEBCHANGES_JOB_LOCATION`` | Value of either ``url`` or ``command``                                  |
-+-----------------------------+-------------------------------------------------------------------------+
-| ``WEBCHANGES_JOB_NAME``     | Name of the job                                                         |
-+-----------------------------+-------------------------------------------------------------------------+
-| ``WEBCHANGES_JOB_NUMBER``   | The job's index number                                                  |
-+-----------------------------+-------------------------------------------------------------------------+
++---------------------------------+---------------------------------------------------------------------+
+| Environment variable            | Description                                                         |
++=================================+=====================================================================+
+| ``WEBCHANGES_JOB_JSON``         | All job parameters in JSON format                                   |
++---------------------------------+---------------------------------------------------------------------+
+| ``WEBCHANGES_JOB_LOCATION``     | Value of either ``url`` or ``command``                              |
++---------------------------------+---------------------------------------------------------------------+
+| ``WEBCHANGES_JOB_NAME``         | Name of the job                                                     |
++---------------------------------+---------------------------------------------------------------------+
+| ``WEBCHANGES_JOB_INDEX_NUMBER`` | The job's index number                                              |
++---------------------------------+---------------------------------------------------------------------+
 
 For example, we can execute a Python script:
 
