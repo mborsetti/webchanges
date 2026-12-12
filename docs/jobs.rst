@@ -1001,11 +1001,11 @@ process (e.g. ``--test`` cycles) reuse the connection. Set the environment varia
    As the browser is already running, the job's directives that set up a browser or its context are ignored and
    never applied: :ref:`headers` (including ``User-Agent``, as well as those from ``job_defaults``),
    :ref:`http_credentials`, :ref:`proxy`, :ref:`ignore_https_errors`, :ref:`switches`, :ref:`ignore_default_args`,
-   :ref:`user_data_dir` and :ref:`init_script`. The page is loaded with the browser's own headers and settings (e.g.
-   those of its logged-in profile); set them when launching it, e.g. with its ``--user-agent`` or ``--proxy-server``
-   command line switches. The directives acting on the page itself (e.g. :ref:`referer`, :ref:`wait_for_selector`,
-   :ref:`block_elements` or :ref:`evaluate`) work as usual. :ref:`cookies` are set in the running browser, replacing
-   its cookies of the same name.
+   :ref:`user_data_dir`, :ref:`executable_path` and :ref:`init_script`. The page is loaded with the browser's own
+   headers and settings (e.g. those of its logged-in profile); set them when launching it, e.g. with its
+   ``--user-agent`` or ``--proxy-server`` command line switches. The directives acting on the page itself (e.g.
+   :ref:`referer`, :ref:`wait_for_selector`, :ref:`block_elements` or :ref:`evaluate`) work as usual. :ref:`cookies`
+   are set in the running browser, replacing its cookies of the same name.
 
 .. versionadded:: 3.37
 
@@ -1020,6 +1020,42 @@ This argument can be a mix of `Serializable
 <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#Description>`__ values
 and Playwright's `JSHandle <https://playwright.dev/python/docs/api/class-jshandle>`__ instances. Handles are
 automatically converted to the value they represent.
+
+
+.. _executable_path:
+
+executable_path
+^^^^^^^^^^^^^^^
+The path of the browser executable to launch instead of the one that :ref:`use_browser <use_browser_directive>`
+selects (a string). Not set by default.
+
+.. code-block:: yaml
+
+   # yaml-language-server: $schema=jobs.schema.json
+   url: https://example.com/
+   use_browser: true
+   executable_path: /usr/bin/chromium
+
+A leading ``~`` is expanded to your home directory, and a relative path is taken from the current working directory.
+
+The executable must be a build of the browser type that ``use_browser`` selects, because Playwright starts it with that
+type's command line switches:
+
+* ``true`` and the ``chrome…`` and ``msedge…`` values: any Chromium-based browser. The release channel named in the
+  value is not used.
+* ``firefox`` and ``webkit``: Playwright's own build of that browser only. Playwright `does not work
+  <https://playwright.dev/python/docs/browsers#firefox>`__ with the branded Firefox or Safari.
+
+Playwright `supports
+<https://playwright.dev/python/docs/api/class-browsertype#browser-type-launch-option-executable-path>`__ only its
+bundled browsers, so any other executable is used at your own risk. To use a browser that rejects Playwright's command
+line switches, start it yourself with remote debugging turned on and attach to it with :ref:`connect_over_cdp`, which
+ignores ``executable_path``.
+
+To launch the same executable for every browser job, set the environment variable ``WEBCHANGES_BROWSER_PATH`` to its
+path. A job's ``executable_path`` takes precedence over it.
+
+.. versionadded:: 3.41
 
 
 .. _http_credentials:

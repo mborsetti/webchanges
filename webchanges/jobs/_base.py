@@ -157,6 +157,7 @@ class JobBase(metaclass=TrackSubClasses):
     enabled: bool | None = None
     encoding: str | None = None  # UrlJobBase
     evaluate: str | None = None  # BrowserJob
+    executable_path: str | None = None  # BrowserJob
     filters: FiltersList | list[FiltersList | dict[str, Any]] | None = None
     fingerprints: dict[str, str | dict[str, Any]] | None = None  # UrlJob (curl_cffi backend only)
     guid: str = ''

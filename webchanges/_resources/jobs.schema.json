@@ -236,6 +236,10 @@
       "type": "string",
       "description": "JavaScript code to execute in the page context (browser jobs)."
     },
+    "executable_path": {
+      "type": "string",
+      "description": "Path to the browser executable to launch instead of the one use_browser selects; must be a build of that browser type (browser jobs). Takes precedence over the WEBCHANGES_BROWSER_PATH environment variable."
+    },
     "http_credentials": {
       "type": "string",
       "description": "HTTP authentication credentials ('username:password' or full URL with credentials)."

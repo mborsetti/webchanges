@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import importlib.util
 import re
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 import pytest
@@ -27,7 +28,6 @@ from webchanges.jobs import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec('playwright') is None or importlib.util.find_spec('psutil') is None,
@@ -530,3 +530,78 @@ def test_cdp_cache_disabled(cdp_connection: FakeCdpConnection, monkeypatch: pyte
     assert len(cdp_connection.connected) == 2
     assert _browser._cdp_cache.browsers == {}
     assert _browser._cdp_cache.playwright is None
+
+
+# --- launching a browser ---------------------------------------------------------------------------------------------
+
+
+class Launched(Exception):  # noqa: N818 not an error: it stops retrieve() once the launch arguments are recorded
+    """Raised by FakeBrowserType's launch methods after recording their arguments."""
+
+
+class FakeBrowserType:
+    """Fake of a Playwright BrowserType, recording which launch method was called and with which arguments."""
+
+    def __init__(self, name: str, calls: list[tuple[str, str, dict[str, Any]]]) -> None:
+        self.name = name
+        self.calls = calls
+
+    def launch(self, **kwargs: Any) -> None:
+        self.calls.append((self.name, 'launch', kwargs))
+        raise Launched
+
+    def launch_persistent_context(self, **kwargs: Any) -> None:
+        self.calls.append((self.name, 'launch_persistent_context', kwargs))
+        raise Launched
+
+
+@pytest.fixture
+def launches(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, dict[str, Any]]]:
+    """Replace sync_playwright with a fake whose browser types record their launch calls (returned)."""
+    import playwright.sync_api
+
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+    fake_playwright = type(
+        'FakePlaywright', (), {name: FakeBrowserType(name, calls) for name in ('chromium', 'firefox', 'webkit')}
+    )()
+    monkeypatch.setattr(playwright.sync_api, 'sync_playwright', lambda: nullcontext(fake_playwright))
+    return calls
+
+
+@pytest.mark.parametrize(
+    ('directives', 'env_path', 'expected'),
+    [
+        ({}, None, ('chromium', 'launch', None, 'chrome')),
+        ({}, '/env/chrome', ('chromium', 'launch', '/env/chrome', None)),
+        ({'executable_path': '/job/chrome'}, '/env/chrome', ('chromium', 'launch', '/job/chrome', None)),
+        ({'executable_path': '~/chrome'}, None, ('chromium', 'launch', '~/chrome', None)),
+        ({'use_browser': 'msedge-beta', 'executable_path': '/job/ms'}, None, ('chromium', 'launch', '/job/ms', None)),
+        ({'use_browser': 'firefox', 'executable_path': '/job/ff'}, None, ('firefox', 'launch', '/job/ff', None)),
+        (
+            {'executable_path': '/job/chrome', 'user_data_dir': '/profile'},
+            None,
+            ('chromium', 'launch_persistent_context', '/job/chrome', None),
+        ),
+    ],
+    ids=['default', 'env', 'directive-over-env', 'home', 'msedge', 'firefox', 'user_data_dir'],
+)
+def test_executable_path(
+    launches: list[tuple[str, str, dict[str, Any]]],
+    monkeypatch: pytest.MonkeyPatch,
+    directives: dict[str, Any],
+    env_path: str | None,
+    expected: tuple[str, str, str | None, str | None],
+) -> None:
+    """The executable_path directive, else WEBCHANGES_BROWSER_PATH, is launched (~ expanded) without a channel."""
+    if env_path is None:
+        monkeypatch.delenv('WEBCHANGES_BROWSER_PATH', raising=False)
+    else:
+        monkeypatch.setenv('WEBCHANGES_BROWSER_PATH', env_path)
+    job = JobBase.unserialize({'url': URL, 'use_browser': True, **directives})
+    assert isinstance(job, BrowserJob)
+    with pytest.raises(Launched):
+        retrieve(job)
+    browser_type, method, path, channel = expected
+    assert [(name, call, kwargs['executable_path'], kwargs['channel']) for name, call, kwargs in launches] == [
+        (browser_type, method, str(Path(path).expanduser()) if path else None, channel)
+    ]

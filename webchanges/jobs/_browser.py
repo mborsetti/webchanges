@@ -174,6 +174,7 @@ class BrowserJob(UrlJobBase):
         'block_elements',
         'connect_over_cdp',
         'evaluate',
+        'executable_path',
         'http_credentials',
         'ignore_default_args',
         'ignore_https_errors',
@@ -569,7 +570,11 @@ class BrowserJob(UrlJobBase):
                 )
             else:
                 p = stack.enter_context(sync_playwright())
-                executable_path = os.getenv('WEBCHANGES_BROWSER_PATH')
+                # the job's executable_path directive takes precedence over the environment variable
+                executable_path = self.executable_path or os.getenv('WEBCHANGES_BROWSER_PATH') or None
+                if executable_path:
+                    executable_path = str(Path(executable_path).expanduser())
+                    logger.debug('Job %s: Launching browser executable %s', self.index_number, executable_path)
                 value = self.use_browser if isinstance(self.use_browser, str) else 'chrome'
                 if value.startswith(('chrome', 'msedge')):
                     browser_type = p.chromium

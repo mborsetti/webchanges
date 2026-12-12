@@ -36,6 +36,20 @@ can check out the `wish list <https://github.com/mborsetti/webchanges/blob/main/
    Internals, for changes that don't affect users. [triggers a minor patch]
 
 
+Version NEXT
+-------------------
+Unreleased
+
+Added
+`````
+* Browser jobs: The new :ref:`executable_path` directive launches the browser executable at the given path instead of
+  the one selected by ``use_browser``, for example a Chromium installed with the operating system. It also runs, for
+  backward compatibility, the legacy jobs that use it.
+* Browser jobs: Documented the ``WEBCHANGES_BROWSER_PATH`` environment variable, which sets the browser executable for
+  every browser job; a job's ``executable_path`` takes precedence over it. A leading ``~`` in either is now expanded
+  to the home directory.
+
+
 Version 3.40.1
 -------------------
 2026-11-23
