@@ -1679,16 +1679,7 @@ class ImageDiffer(DifferBase):
                 )
 
             api_version = '1beta'
-            # GOOGLE_AI_API_KEY deprecated end of 2025
             gemini_api_key = os.environ.get('GEMINI_API_KEY', '').rstrip()
-            if not gemini_api_key:
-                gemini_api_key = os.environ.get('GOOGLE_AI_API_KEY', '').rstrip()
-                if gemini_api_key:
-                    warnings.warn(
-                        'The environment variable GOOGLE_AI_API_KEY is deprecated; please use GEMINI_API_KEY instead.',
-                        DeprecationWarning,
-                        stacklevel=1,
-                    )
             if len(gemini_api_key) != 39:
                 logger.error(
                     'Job %s: Environment variable GEMINI_API_KEY not found or is of the incorrect length %s (%s)',
@@ -2085,16 +2076,7 @@ class AIGoogleDiffer(DifferBase):
         temperature = directives.get('temperature', 0.0)
         top_p = directives.get('top_p', 1.0 if temperature == 0.0 else None)
         top_k = directives.get('top_k')
-        # GOOGLE_AI_API_KEY deprecated end of 2025
         gemini_api_key = os.environ.get('GEMINI_API_KEY', '').rstrip()
-        if not gemini_api_key:
-            gemini_api_key = os.environ.get('GOOGLE_AI_API_KEY', '').rstrip()
-            if gemini_api_key:
-                warnings.warn(
-                    'The environment variable GOOGLE_AI_API_KEY is deprecated; please use GEMINI_API_KEY instead.',
-                    DeprecationWarning,
-                    stacklevel=1,
-                )
         if len(gemini_api_key) != 39:
             logger.error(
                 'Job %s: Environment variable GEMINI_API_KEY not found or is of the incorrect length %s (%s)',
@@ -2299,16 +2281,7 @@ class AIGoogleDiffer(DifferBase):
 
         def get_ai_summary(prompt: str, system_instructions: str) -> tuple[str, str]:
             """Generate AI summary from unified diff, or an error message, plus the model version."""
-            # GOOGLE_AI_API_KEY deprecated end of 2025
             gemini_api_key = os.environ.get('GEMINI_API_KEY', '').rstrip()
-            if not gemini_api_key:
-                gemini_api_key = os.environ.get('GOOGLE_AI_API_KEY', '').rstrip()
-                if gemini_api_key:
-                    warnings.warn(
-                        'The environment variable GOOGLE_AI_API_KEY is deprecated; please use GEMINI_API_KEY instead.',
-                        DeprecationWarning,
-                        stacklevel=1,
-                    )
             if len(gemini_api_key) != 39:
                 logger.error(
                     'Job %s: Environment variable GEMINI_API_KEY not found or is of the incorrect length %s (%s)',

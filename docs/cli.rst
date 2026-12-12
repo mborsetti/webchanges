@@ -554,9 +554,6 @@ same thing, it takes precedence over the variable.
      - The Google AI Studio API key of the :ref:`ai_google <ai_google_diff>` differ and of the AI summary of the
        :ref:`image <image_diff>` differ.
      - None.
-   * - ``GOOGLE_AI_API_KEY``
-     - Deprecated name of ``GEMINI_API_KEY``, read only when that is not set, with a deprecation warning.
-     - ``GEMINI_API_KEY``.
    * - ``TELEGRAM_BOT_TOKEN``
      - The bot token of the :ref:`telegram` reporter.
      - The reporter's ``bot_token`` setting, unless it is empty or ``null``.

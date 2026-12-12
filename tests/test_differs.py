@@ -1363,7 +1363,6 @@ def test_ai_google_no_key(job_state: JobState) -> None:
 def ai_google_no_key_state(job_state: JobState, monkeypatch: pytest.MonkeyPatch) -> JobState:
     """Get a JobState with changed data for ai_google, whose missing API key keeps the model from being called."""
     monkeypatch.delenv('GEMINI_API_KEY', raising=False)
-    monkeypatch.delenv('GOOGLE_AI_API_KEY', raising=False)
     job_state.old_data = 'a\n'
     job_state.new_data = 'b\n'
     return job_state

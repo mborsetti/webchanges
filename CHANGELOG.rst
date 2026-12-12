@@ -49,6 +49,11 @@ Added
   every browser job; a job's ``executable_path`` takes precedence over it. A leading ``~`` in either is now expanded
   to the home directory.
 
+Removed
+```````
+* The ``ai_google`` differ and the AI summary of the ``image`` differ no longer read the API key from the
+  environment variable ``GOOGLE_AI_API_KEY``, deprecated since version 3.31.0; set ``GEMINI_API_KEY`` instead.
+
 
 Version 3.40.1
 -------------------
