@@ -580,5 +580,29 @@ and ``shellpipe`` filters, and the report's for the :ref:`run_command` reporter 
 ``-vv`` or ``-vvv`` it sets ``DEBUG``, replacing any value you gave it, to turn on Playwright's API logging, and
 removes it when the run ends.
 
-The packages that :program:`webchanges` uses read their own environment variables, for example Playwright's
-``PLAYWRIGHT_BROWSERS_PATH``; see their documentation.
+Variables read by the installed packages
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Two of the packages that ``pip install webchanges`` installs read environment variables of their own.
+
+`platformdirs <https://pypi.org/project/platformdirs/>`__ finds the default directory of the jobs, configuration and
+hooks files (see :ref:`cli_jobs`) and of the snapshot database. Its `documentation
+<https://platformdirs.readthedocs.io/en/latest/explanation.html>`__ lists the variables that change them:
+
+* Linux and macOS: ``XDG_CONFIG_HOME`` for the files and ``XDG_DATA_HOME`` for the database.
+* Windows: ``WIN_PD_OVERRIDE_PERSONAL`` for the Documents folder, which holds the files, and
+  ``WIN_PD_OVERRIDE_LOCAL_APPDATA`` for the database.
+
+The ``--jobs``, ``--config``, ``--hooks`` and ``--database`` command line options take precedence.
+
+`httpx2 <https://pypi.org/project/httpx2/>`__, the default HTTP client, reads the variables `documented for httpx
+<https://www.python-httpx.org/environment_variables/>`__, the package it is forked from:
+
+* ``HTTP_PROXY``, ``HTTPS_PROXY``, ``ALL_PROXY`` and ``NO_PROXY``, in upper or lower case, and on Windows and macOS
+  the system's proxy settings. They apply only when :program:`webchanges` passes no proxy, that is when neither the
+  job's :ref:`proxy` directive nor ``HTTPS_PROXY`` / ``HTTP_PROXY`` (in the table above) gives one. A proxy that
+  :program:`webchanges` passes is used for every host, as ``NO_PROXY`` is not applied to it.
+* ``SSL_CERT_FILE`` and ``SSL_CERT_DIR``: the certificate authorities to verify the server's TLS certificate with,
+  instead of the operating system's. They have no effect with :ref:`ssl_no_verify`.
+
+The packages installed with an optional extra (see :ref:`dependencies`) read their own environment variables, for
+example Playwright's ``PLAYWRIGHT_BROWSERS_PATH``; see their documentation.
