@@ -77,7 +77,7 @@ jobs:
 
     env:
       TELEGRAM_TOKEN: ${{ secrets.telegram_token }}  # for telegram testing
-      UV_SYSTEM_PYTHON: 1  # for uv, turns on --system by default
+      UV_PIP_SYSTEM_PYTHON: 1  # for uv, turns on --system by default
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
