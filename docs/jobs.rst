@@ -982,7 +982,10 @@ browser instance (boolean or string).
 
 Accepted values:
 
-* ``true`` — Attach to the default CDP endpoint ``ws://127.0.0.1:58489/devtools/browser``.
+* ``true`` — Attach to the Google Chrome you have open. Turn on remote debugging once at
+  ``chrome://inspect/#remote-debugging``. :program:`webchanges` reads the current port from the ``DevToolsActivePort``
+  file that Chrome writes to its default user data directory; if it cannot, the job fails with an error that names the
+  file.
 * A WebSocket URL string (e.g. ``ws://127.0.0.1:9222``) — Attach to a specific CDP endpoint.
 
 Use this to reuse a browser you've launched yourself (with ``--remote-debugging-port``), to attach to a remote
@@ -1008,6 +1011,9 @@ process (e.g. ``--test`` cycles) reuse the connection. Set the environment varia
    are set in the running browser, replacing its cookies of the same name.
 
 .. versionadded:: 3.37
+
+.. versionchanged:: 3.41
+   ``true`` reads the port from Chrome's ``DevToolsActivePort`` file instead of using the fixed port 58489.
 
 
 .. _evaluate:

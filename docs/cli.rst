@@ -564,6 +564,9 @@ same thing, it takes precedence over the variable.
      - ``0`` stops :ref:`connect_over_cdp` jobs from reusing a cached connection, so that each job opens and closes
        its own.
      - None.
+   * - ``CHROME_USER_DATA_DIR``, ``CHROME_CONFIG_HOME``, ``XDG_CONFIG_HOME``
+     - On Linux, where ``connect_over_cdp: true`` looks for the running Chrome's user data directory, as Chrome does.
+     - In the order listed.
    * - ``EDITOR``, ``VISUAL``
      - The editor (a command, with any arguments) opened by ``--edit-jobs``, ``--edit-config`` and ``--edit-hooks``.
        Without either, Windows opens Notepad and other systems exit with an error.

@@ -229,7 +229,7 @@
     },
     "connect_over_cdp": {
       "oneOf": [{ "type": "boolean" }, { "type": "string", "format": "uri" }],
-      "description": "Attach Playwright to an already-running Chromium browser via the Chrome DevTools Protocol (browser jobs). 'true' uses the default endpoint ws://127.0.0.1:58489/devtools/browser; a string is used as the CDP WebSocket URL.",
+      "description": "Attach Playwright to an already-running Chromium browser via the Chrome DevTools Protocol (browser jobs). 'true' attaches to the running Google Chrome, reading its current port from the DevToolsActivePort file in its default user data directory (turn on remote debugging at chrome://inspect/#remote-debugging); a string is used as the CDP WebSocket URL.",
       "default": false
     },
     "evaluate": {

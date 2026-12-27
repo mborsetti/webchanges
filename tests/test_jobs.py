@@ -1987,7 +1987,7 @@ def _make_faked_browser_job(monkeypatch: pytest.MonkeyPatch, body: bytes, job_ex
 
     monkeypatch.setattr(_browser, '_acquire_cdp_browser', fake_acquire)
     job = JobBase.unserialize(
-        {'url': 'https://www.example.com/', 'use_browser': True, 'connect_over_cdp': True} | job_extra
+        {'url': 'https://www.example.com/', 'use_browser': True, 'connect_over_cdp': 'ws://127.0.0.1:1'} | job_extra
     )
     assert isinstance(job, BrowserJob)
     return job

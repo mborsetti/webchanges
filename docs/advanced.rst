@@ -409,8 +409,8 @@ To use it:
       use_browser: true
       connect_over_cdp: ws://127.0.0.1:9222/devtools/browser/<id-from-step-2>
 
-   Alternatively, ``connect_over_cdp: true`` attaches to the default endpoint
-   ``ws://127.0.0.1:58489/devtools/browser``.
+To attach to the Google Chrome you already have open instead, turn on remote debugging at
+``chrome://inspect/#remote-debugging`` and set ``connect_over_cdp: true``: there is no port to configure.
 
 The job runs in the attached browser's own profile, so anything it changes there (e.g. :ref:`cookies` set by the job)
 persists after the run. Attach to a browser dedicated to monitoring, not the one you browse with.

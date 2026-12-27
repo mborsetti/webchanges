@@ -8,6 +8,7 @@ because retrieve() imports them up front.
 from __future__ import annotations
 
 import importlib.util
+import platform
 import re
 from contextlib import ExitStack, nullcontext
 from pathlib import Path
@@ -173,7 +174,7 @@ def make_job(monkeypatch: pytest.MonkeyPatch, page: FakePage, **directives: Any)
     """Return a connect_over_cdp BrowserJob whose browser is a fake one opening ``page``."""
     browser = FakeBrowser(page)
     monkeypatch.setattr(_browser, '_acquire_cdp_browser', lambda *_args: (None, browser, False))
-    job = JobBase.unserialize({'url': URL, 'use_browser': True, 'connect_over_cdp': True, **directives})
+    job = JobBase.unserialize({'url': URL, 'use_browser': True, 'connect_over_cdp': 'ws://127.0.0.1:1', **directives})
     assert isinstance(job, BrowserJob)
     return job
 
@@ -454,6 +455,64 @@ def test_initialization_url_no_response(monkeypatch: pytest.MonkeyPatch) -> None
     job = make_job(monkeypatch, FakePage(responses=[None]), initialization_url=f'{URL}login')
     with pytest.raises(BrowserResponseError, match='on initialization'):
         retrieve(job)
+
+
+# --- connect_over_cdp: true ------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ('system', 'env', 'expected'),
+    [
+        ('Windows', {'LOCALAPPDATA': 'local'}, Path('local/Google/Chrome/User Data')),
+        ('Windows', {}, Path('home/AppData/Local/Google/Chrome/User Data')),
+        ('Darwin', {}, Path('home/Library/Application Support/Google/Chrome')),
+        ('Linux', {}, Path('home/.config/google-chrome')),
+        ('Linux', {'XDG_CONFIG_HOME': 'xdg'}, Path('xdg/google-chrome')),
+        ('Linux', {'XDG_CONFIG_HOME': 'xdg', 'CHROME_CONFIG_HOME': 'chrome'}, Path('chrome/google-chrome')),
+        ('Linux', {'CHROME_CONFIG_HOME': 'chrome', 'CHROME_USER_DATA_DIR': 'data'}, Path('data')),
+    ],
+)
+def test_chrome_user_data_dir(
+    monkeypatch: pytest.MonkeyPatch, system: str, env: dict[str, str], expected: Path
+) -> None:
+    """Chrome's default user data directory is found on each platform, with the variables Chrome itself reads."""
+    for name in ('LOCALAPPDATA', 'XDG_CONFIG_HOME', 'CHROME_CONFIG_HOME', 'CHROME_USER_DATA_DIR'):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(platform, 'system', lambda: system)
+    monkeypatch.setattr(Path, 'home', lambda: Path('home'))
+    assert _browser._chrome_user_data_dir() == expected
+
+
+def test_cdp_true_attaches_to_running_chrome(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The endpoint is read at each retrieval, so a restarted Chrome (new port and id) is found."""
+    cdp_urls: list[str] = []
+
+    def fake_acquire(cdp_url: str, *_args: Any) -> tuple[None, FakeBrowser, bool]:
+        cdp_urls.append(cdp_url)
+        return None, FakeBrowser(FakePage()), False
+
+    job = make_job(monkeypatch, FakePage(), connect_over_cdp=True)
+    monkeypatch.setattr(_browser, '_acquire_cdp_browser', fake_acquire)
+    monkeypatch.setattr(_browser, '_chrome_user_data_dir', lambda: tmp_path)
+    for port, browser_id in ((56982, 'first'), (51234, 'second')):
+        (tmp_path / 'DevToolsActivePort').write_text(f'{port}\n/devtools/browser/{browser_id}', encoding='utf-8')
+        retrieve(job)
+    assert cdp_urls == ['ws://127.0.0.1:56982/devtools/browser/first', 'ws://127.0.0.1:51234/devtools/browser/second']
+
+
+@pytest.mark.parametrize('content', [None, '', '56982\n'], ids=['missing', 'empty', 'no path'])
+def test_cdp_true_without_running_chrome(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, content: str | None) -> None:
+    """Without a usable DevToolsActivePort file, the error names the file and how to turn on remote debugging."""
+    monkeypatch.setattr(_browser, '_chrome_user_data_dir', lambda: tmp_path)
+    port_file = tmp_path / 'DevToolsActivePort'
+    if content is not None:
+        port_file.write_text(content, encoding='utf-8')
+    job = make_job(monkeypatch, FakePage(), connect_over_cdp=True)
+    with pytest.raises(RuntimeError, match='chrome://inspect/#remote-debugging') as exc_info:
+        retrieve(job)
+    assert str(port_file) in str(exc_info.value)
 
 
 # --- CDP browser cache -----------------------------------------------------------------------------------------------

@@ -100,6 +100,44 @@ def _close_current_thread_cdp_cache() -> None:
         cache.playwright = None
 
 
+def _chrome_user_data_dir() -> Path:
+    """Return the default user data directory of Google Chrome (stable channel).
+
+    See https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md.
+    """
+    system = platform.system()
+    if system == 'Windows':
+        return Path(os.getenv('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local') / 'Google' / 'Chrome' / 'User Data'
+    if system == 'Darwin':
+        return Path.home() / 'Library' / 'Application Support' / 'Google' / 'Chrome'
+    if user_data_dir := os.getenv('CHROME_USER_DATA_DIR'):
+        return Path(user_data_dir)
+    config_home = os.getenv('CHROME_CONFIG_HOME') or os.getenv('XDG_CONFIG_HOME') or Path.home() / '.config'
+    return Path(config_home) / 'google-chrome'
+
+
+def _running_chrome_cdp_url() -> str:
+    """Return the CDP endpoint of the running Google Chrome, for ``connect_over_cdp: true``.
+
+    Chrome picks the port when it starts and writes it, with the endpoint's path on a second line, to the file
+    DevToolsActivePort in its user data directory. It does not write the file when it is started with a fixed
+    ``--remote-debugging-port``.
+
+    :returns: The WebSocket URL, e.g. ``ws://127.0.0.1:56982/devtools/browser/<id>``.
+    :raises RuntimeError: If the file cannot be read or does not have the two lines.
+    """
+    port_file = _chrome_user_data_dir() / 'DevToolsActivePort'
+    try:
+        port, path = port_file.read_text(encoding='utf-8').split()
+    except (OSError, ValueError) as e:
+        raise RuntimeError(
+            f"'connect_over_cdp: true' could not read the port of the running Chrome from {port_file}. Start Chrome "
+            'and turn on remote debugging at chrome://inspect/#remote-debugging, or set connect_over_cdp to the URL of '
+            'the browser to attach to.'
+        ) from e
+    return f'ws://127.0.0.1:{port}{path}'
+
+
 def _acquire_cdp_browser(
     cdp_url: str,
     stack: ExitStack,
@@ -554,7 +592,8 @@ class BrowserJob(UrlJobBase):
                 if isinstance(self.connect_over_cdp, str):
                     cdp_url = self.connect_over_cdp
                 else:
-                    cdp_url = 'ws://127.0.0.1:58489/devtools/browser'
+                    cdp_url = _running_chrome_cdp_url()
+                    logger.debug('Job %s: Found the running Chrome at %s', self.index_number, cdp_url)
                 _p, browser, from_cache = _acquire_cdp_browser(cdp_url, stack, sync_playwright)
                 context = browser.contexts[0]
                 browser_name = browser.browser_type.name

@@ -49,6 +49,13 @@ Added
   every browser job; a job's ``executable_path`` takes precedence over it. A leading ``~`` in either is now expanded
   to the home directory.
 
+Changed
+```````
+* Browser jobs: ``connect_over_cdp: true`` attaches to the Google Chrome you have open, reading its current port from
+  the ``DevToolsActivePort`` file that Chrome writes once you turn on remote debugging at
+  ``chrome://inspect/#remote-debugging``. It no longer uses the fixed port 58489; to attach to a browser listening
+  there, set the directive to ``ws://127.0.0.1:58489/devtools/browser``. See :ref:`connect_over_cdp`.
+
 Removed
 ```````
 * The ``ai_google`` differ and the AI summary of the ``image`` differ no longer read the API key from the
