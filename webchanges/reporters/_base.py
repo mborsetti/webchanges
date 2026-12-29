@@ -399,6 +399,15 @@ class HtmlReporter(ReporterBase):
     re_htags = re.compile(r'<(/?)h\d>')
     re_tagend = re.compile(r'<(?!.*<).*>+$')
 
+    # Reports show data from monitored sources, some of it as HTML, and that data can be hostile. This Content Security
+    # Policy stops browsers from running scripts (including those in attributes and links), loading plugins and frames,
+    # submitting forms and changing the base of links. It applies only to what comes after it.
+    content_security_policy = (
+        "script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
+    )
+    # No policy stops <meta http-equiv="refresh"> from redirecting to another page
+    re_meta_tag = re.compile(r'<(?=meta\b)', re.IGNORECASE)
+
     def submit(self, **kwargs: Any) -> Iterable[str]:
         """Submit a job to generate the report.
 
@@ -422,7 +431,8 @@ class HtmlReporter(ReporterBase):
             '<!DOCTYPE html>\n'
             '<html>\n'
             '<head>\n'
-            f'<title>{title}</title>\n'
+            f'<meta http-equiv="Content-Security-Policy" content="{self.content_security_policy}">\n'
+            f'<title>{html.escape(title)}</title>\n'
             '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
             '<meta name="color-scheme" content="light dark">\n'
@@ -455,7 +465,7 @@ class HtmlReporter(ReporterBase):
                     yield f'<h3>{job_state.verb.title()}: {html.escape(job_state.job.get_location())}</h3>'
                 if hasattr(job_state.job, 'note') and job_state.job.note:
                     yield f'<h4>{self.markdown_to_html(job_state.job.note)}</h4>'
-                yield content
+                yield self.re_meta_tag.sub('&lt;', content)
 
                 yield '<hr>'
 
@@ -528,11 +538,12 @@ class HtmlReporter(ReporterBase):
         except ImportError as e:  # pragma: no cover
             error = missing_dependency(e, 'docutils', used_by='rendering reStructuredText as HTML')
             logger.debug('%s It is reported as is.', error)
-            return text
+            return f'<pre style="white-space:pre-wrap">{html.escape(text)}</pre>'
         return core.publish_parts(
             source=text,
             writer_name='html',
-            settings_overrides={'report_level': 4},
+            # the data can be hostile: no inclusion of files and no raw HTML
+            settings_overrides={'report_level': 4, 'file_insertion_enabled': False, 'raw_enabled': False},
         )['html_body']
 
     def _format_content(self, job_state: JobState, differ: dict[str, Any]) -> str | None:
@@ -555,8 +566,10 @@ class HtmlReporter(ReporterBase):
                 data = self.rst_to_html(data)
             elif job_state.new_mime_type == 'text/html':
                 pass
-            elif not job_state.job.monospace:
-                data = f'<pre style="white-space:pre-wrap">{html.escape(data)}</pre>'
+            else:
+                data = html.escape(data)
+                if not job_state.job.monospace:
+                    data = f'<pre style="white-space:pre-wrap">{data}</pre>'
 
             if job_state.job.monospace:
                 return f'<span style="font-family:monospace;white-space:pre-wrap">{data.replace("<br>\n", "\n")}</span>'

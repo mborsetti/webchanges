@@ -891,6 +891,72 @@ def test_deepdiff_json(job_state: JobState) -> None:
     assert diff.splitlines() == expected
 
 
+@pytest.mark.parametrize('compact', [True, False])
+@pytest.mark.parametrize('mime_type', ['application/json', 'text/markdown'])
+def test_deepdiff_html_escapes_data(mime_type: str, compact: bool, job_state: JobState) -> None:
+    """Tags in JSON data are shown as they are in HTML reports; Markdown values are converted, but not their keys."""
+    job_state.old_data = '{"<i>k</i>": "<b>1</b>", "l": []}'
+    job_state.new_data = '{"<i>k</i>": "<b>2</b>", "l": ["<u>"]}'
+    job_state.old_mime_type = job_state.new_mime_type = mime_type
+    job_state.job.differ = {'name': 'deepdiff', 'data_type': 'json', 'compact': compact}
+    diff = job_state.get_diff(report_kind='html', tz=test_tz)
+    assert '&lt;i&gt;k&lt;/i&gt;' in diff
+    assert '<i>' not in diff
+    if mime_type == 'text/markdown':
+        assert '<b>1</b>' in diff
+    else:
+        assert '&lt;b&gt;1&lt;/b&gt;' in diff
+        assert '<b>' not in diff
+        assert '<u>' not in diff
+        job_state.generated_diff = {}
+        assert '<b>1</b>' in job_state.get_diff(report_kind='plain', tz=test_tz)
+
+
+def test_deepdiff_html_escapes_error(job_state: JobState) -> None:
+    """The data quoted in the error is shown as it is."""
+    job_state.old_data = 'a: <b>\n - c: <i>\n'
+    job_state.new_data = 'a: 1'
+    job_state.job.differ = {'name': 'deepdiff', 'data_type': 'yaml'}
+    diff = job_state.get_diff(report_kind='html', tz=test_tz)
+    assert '<b>ERROR: Old data is invalid YAML</b>' in diff
+    assert '<i>' not in diff
+
+
+@pytest.mark.parametrize(
+    ('mime_type', 'expected'),
+    [
+        ('text/plain', '&lt;a href=&quot;<a href="https://b.com">https://b.com</a>&quot;&gt;c&lt;/a&gt;'),
+        ('', '&lt;a href=&quot;<a href="https://b.com">https://b.com</a>&quot;&gt;c&lt;/a&gt;'),
+        ('text/html', '<a href="https://b.com">c</a>'),
+        ('text/html; charset=utf-8', '<a href="https://b.com">c</a>'),
+    ],
+)
+def test_unified_html_escapes_data(mime_type: str, expected: str, job_state: JobState) -> None:
+    """HTML data is left as it is in HTML reports; any other is escaped and its links made clickable."""
+    job_state.old_data = 'a'
+    job_state.new_data = '<a href="https://b.com">c</a>'
+    job_state.old_mime_type = job_state.new_mime_type = mime_type
+    job_state.job.differ = {'name': 'unified'}
+    diff = job_state.get_diff(report_kind='html', tz=test_tz)
+    assert f'>{expected}</td></tr>' in diff.splitlines()[-2]
+
+
+def test_differ_error_escapes_data(job_state: JobState, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The message of an error raised by a differ, which can quote the data, is shown as it is."""
+
+    def differ(*args: object, **kwargs: object) -> None:
+        raise ValueError('<b>data</b>')
+
+    monkeypatch.setattr(UnifiedDiffer, 'differ', differ)
+    monkeypatch.setattr(job_state, 'delete_latest', lambda: None)
+    job_state.old_data, job_state.new_data = 'a', 'b'
+    job_state.job.differ = {'name': 'unified'}
+    diff = job_state.get_diff(report_kind='html', tz=test_tz)
+    assert 'encountered an error' in diff
+    assert '&lt;b&gt;data&lt;/b&gt;' in diff
+    assert '<b>' not in diff
+
+
 def test_deepdiff_json_list(job_state: JobState) -> None:
     """Test deepdiff json differ when the new data is a list."""
     job_state.old_data = ''

@@ -63,6 +63,17 @@ prettified by :program:`webchanges` by:
 .. note:: You may receive a report that shows a deletion of some text and the addition of the same exact text: this is
    most likely due to a change in an underlying link.
 
+HTML in the data
+~~~~~~~~~~~~~~~~
+Data that is HTML, and HTML within Markdown data, is shown in the report as HTML. In any other data (e.g. plain text,
+JSON or the output of a command) HTML tags are shown as text.
+
+A monitored source can contain anything, so the report has a `Content Security Policy
+<https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP>`__ with which browsers do not run any script, load any
+frame or plugin, or submit any form in it, and ``<meta>`` tags in the data are shown as text as they could redirect to
+another page. HTML in the data can still change how the report looks, or hide the part of it that follows, for example
+with a comment that is not closed.
+
 Optional sub-directives
 ~~~~~~~~~~~~~~~~~~~~~~~
 * ``diff``: Deprecated; specify a :ref:`differ <differs>` in the job instead.

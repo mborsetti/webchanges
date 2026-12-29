@@ -506,8 +506,8 @@ class DifferBase(metaclass=TrackSubClasses):
                     ),
                     'html': (
                         f'<span style="color:red;font-weight:bold">Differ {differ_kind} with directive(s) '
-                        f'{directives_text} encountered an error:<br>\n<br>\n'
-                        f'<span style="font-family:monospace;white-space:pre-wrap;">{job_state.traceback}'
+                        f'{html.escape(directives_text)} encountered an error:<br>\n<br>\n'
+                        f'<span style="font-family:monospace;white-space:pre-wrap;">{html.escape(job_state.traceback)}'
                         f'</span></span>'
                     ),
                 }
@@ -682,6 +682,8 @@ class UnifiedDiffer(DifferBase):
             if line_num > 1 and line[0] != '@':  # don't apply to headers or range information
                 if is_markdown or line[0] == '/':  # our informational header
                     line = mark_to_html(line[1:], self.job.markdown_padded_tables, self.job.markdown_extras)
+                elif 'html' in self.state.new_mime_type:
+                    line = line[1:]
                 else:
                     line = linkify(line[1:])
             return f'<tr><td{style}>{line}</td></tr>'
@@ -1250,12 +1252,15 @@ class DeepdiffDiffer(DifferBase):
                         return json.dumps(value, ensure_ascii=False, indent=2)
                     return str(value)
 
-                type_t1 = type(ddiff.t1).__name__
-                val_t1 = stringify_value(ddiff.t1, type_t1)
-                type_t2 = type(ddiff.t2).__name__
-                val_t2 = stringify_value(ddiff.t2, type_t2)
+                def escape(text: str) -> str:
+                    return html.escape(text, quote=False) if report_kind == 'html' else text
 
-                diff_path = ddiff.path(root=root)
+                type_t1 = type(ddiff.t1).__name__
+                val_t1 = escape(stringify_value(ddiff.t1, type_t1))
+                type_t2 = type(ddiff.t2).__name__
+                val_t2 = escape(stringify_value(ddiff.t2, type_t2))
+
+                diff_path = escape(str(ddiff.path(root=root)))
                 return '• ' + pretty_form_texts.get(
                     ddiff.report_type or '',
                     '',
@@ -1285,7 +1290,7 @@ class DeepdiffDiffer(DifferBase):
                             )
                             value_list = value_string.splitlines(keepends=True)
                             if len(value_list) < 2:
-                                return value_string
+                                return html.escape(value_string, quote=False)
                             value_string = mark_to_html('\n    ' + '    '.join(value_list), extras=extras)
                             return value_string.rstrip()
                         return mark_to_html(json.dumps(value, ensure_ascii=False, indent=2), extras=extras)
@@ -1296,7 +1301,7 @@ class DeepdiffDiffer(DifferBase):
                 type_t2 = type(ddiff.t2).__name__
                 val_t2 = stringify_value(ddiff.t2, type_t2)
 
-                diff_path = ddiff.path(root=root)
+                diff_path = html.escape(str(ddiff.path(root=root)), quote=False)
                 return '• ' + pretty_form_texts.get(
                     ddiff.report_type or '',
                     '',
@@ -1407,7 +1412,10 @@ class DeepdiffDiffer(DifferBase):
                     return None, {
                         'plain': f'Differ {self.__kind__} ERROR: {data_label} data is invalid JSON\n{e}',
                         'markdown': f'Differ {self.__kind__} **ERROR: {data_label} data is invalid JSON**\n{e}',
-                        'html': f'Differ {self.__kind__} <b>ERROR: {data_label} data is invalid JSON</b>\n{e}',
+                        'html': (
+                            f'Differ {self.__kind__} <b>ERROR: {data_label} data is invalid JSON</b>\n'
+                            f'{html.escape(str(e))}'
+                        ),
                     }
             if deserialize_method == 'yaml':
                 try:
@@ -1426,7 +1434,10 @@ class DeepdiffDiffer(DifferBase):
                     return None, {
                         'plain': f'Differ {self.__kind__} ERROR: {data_label} data is invalid YAML\n{e}',
                         'markdown': f'Differ {self.__kind__} **ERROR: {data_label} data is invalid YAML**\n{e}',
-                        'html': f'Differ {self.__kind__} <b>ERROR: {data_label} data is invalid YAML</b>\n{e}',
+                        'html': (
+                            f'Differ {self.__kind__} <b>ERROR: {data_label} data is invalid YAML</b>\n'
+                            f'{html.escape(str(e))}'
+                        ),
                     }
             if deserialize_method == 'xml':
                 try:
@@ -1449,14 +1460,19 @@ class DeepdiffDiffer(DifferBase):
                     return None, {
                         'plain': f'Differ {self.__kind__} ERROR: {data_label} data is invalid XML\n{e}',
                         'markdown': f'Differ {self.__kind__} **ERROR: {data_label} data is invalid XML**\n{e}',
-                        'html': f'Differ {self.__kind__} <b>ERROR: {data_label} data is invalid XML</b>\n{e}',
+                        'html': (
+                            f'Differ {self.__kind__} <b>ERROR: {data_label} data is invalid XML</b>\n'
+                            f'{html.escape(str(e))}'
+                        ),
                     }
             if deserialize_method == 'text':
                 return data, None
             return None, {
                 'plain': f'Differ {self.__kind__} ERROR: data_type {data_type} is not supported',
                 'markdown': f'Differ {self.__kind__} **ERROR: data_type {data_type} is not supported**',
-                'html': f'Differ {self.__kind__} <b>ERROR: data_type {data_type} is not supported</b>',
+                'html': (
+                    f'Differ {self.__kind__} <b>ERROR: data_type {html.escape(str(data_type))} is not supported</b>'
+                ),
             }
 
         old_data, err = deserialize_data(
@@ -1853,8 +1869,8 @@ class ImageDiffer(DifferBase):
         if data_type == 'url':
             old_image = load_image_from_web(self.state.old_data)
             new_image = load_image_from_web(self.state.new_data)
-            old_data = f' (<a href="{self.state.old_data}" target="_blank">Old image</a>)'
-            new_data = f' (<a href="{self.state.new_data}" target="_blank">New image</a>)'
+            old_data = f' (<a href="{html.escape(self.state.old_data)}" target="_blank">Old image</a>)'
+            new_data = f' (<a href="{html.escape(self.state.new_data)}" target="_blank">New image</a>)'
         elif data_type == 'ascii85':
             old_image = load_image_from_ascii85(self.state.old_data)
             new_image = load_image_from_ascii85(self.state.new_data)
@@ -1868,8 +1884,8 @@ class ImageDiffer(DifferBase):
         else:  # 'filename'
             old_image = load_image_from_file(self.state.old_data)
             new_image = load_image_from_file(self.state.new_data)
-            old_data = f' (<a href="file://{self.state.old_data}" target="_blank">Old image</a>)'
-            new_data = f' (<a href="file://{self.state.new_data}" target="_blank">New image</a>)'
+            old_data = f' (<a href="file://{html.escape(self.state.old_data)}" target="_blank">Old image</a>)'
+            new_data = f' (<a href="file://{html.escape(self.state.new_data)}" target="_blank">New image</a>)'
 
         # Check formats  TODO: is it needed? under which circumstances?
         # if new_image.format != old_image.format:
@@ -1943,7 +1959,7 @@ class ImageDiffer(DifferBase):
             'New image:',
         ]
         if data_type == 'url':
-            htm.append(f'<img src="{self.state.new_data}" style="max-width: 100%; display: block;">')
+            htm.append(f'<img src="{html.escape(self.state.new_data)}" style="max-width: 100%; display: block;">')
         else:
             htm.append(
                 f'<img src="data:image/{(new_image.format or "").lower()};base64,{encoded_new}" '

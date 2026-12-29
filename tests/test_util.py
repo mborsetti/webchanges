@@ -78,7 +78,7 @@ def test_linkify() -> None:
             extra_params='rel="nofollow"',
         )
         == 'Test <a href="https://www.example.com/thisisalonglink" rel="nofollow" '
-        'title=https://www.example.com/thisisalonglink>https://www.example.com/thisisal...</a>'
+        'title="https://www.example.com/thisisalonglink">https://www.example.com/thisisal...</a>'
     )
     assert linkify('ftp://test', require_protocol=True) == 'ftp://test'
     assert (
@@ -95,8 +95,27 @@ def test_linkify() -> None:
     )
     assert (
         linkify('www.test.com?param1=true&param2=false')
-        == '<a href="https://www.test.com?param1=true&param2=false">www.test.com?param1=true&param2=false</a>'
+        == '<a href="https://www.test.com?param1=true&amp;param2=false">www.test.com?param1=true&amp;param2=false</a>'
     )
+
+
+def test_linkify_escapes_text() -> None:
+    """None of the text is HTML in the result, whether in a link, next to it or without any."""
+    assert linkify('<b>a</b> & "c"') == '&lt;b&gt;a&lt;/b&gt; &amp; &quot;c&quot;'
+    url = 'https://example.com/a'
+    assert linkify(f'<a href="{url}">b</a>') == (f'&lt;a href=&quot;<a href="{url}">{url}</a>&quot;&gt;b&lt;/a&gt;')
+    assert linkify(f"{url}'onclick='b'c") == (
+        f'<a href="{url}&#x27;onclick=&#x27;b&#x27;c">{url}&#x27;onclick=&#x27;b&#x27;c</a>'
+    )
+    assert linkify("ftp://a'b www.c'd", require_protocol=True) == 'ftp://a&#x27;b www.c&#x27;d'
+
+
+@pytest.mark.parametrize('unit', ['a-', 'http://(', 'www.(!', 'a://'])
+def test_linkify_hostile_text(unit: str) -> None:
+    """Text made to be slow to search for links is not: this takes well below 1 s, or minutes in quadratic time."""
+    start = time.process_time()
+    linkify(unit * 50_000)
+    assert time.process_time() - start < 10
 
 
 def test_get_new_version_number() -> None:

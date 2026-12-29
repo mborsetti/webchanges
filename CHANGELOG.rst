@@ -52,6 +52,10 @@ Unreleased
   <https://commonmark.org/>`__ standard. For example, ``#text`` without a space is no longer a heading, and some
   emphasis markers next to punctuation (e.g. in ``_int_ _|__None_``) are paired differently. Only the report changes, not
   the data that is saved and compared, so this does not trigger notifications by itself.
+* HTML reports: HTML tags in data that is neither HTML nor Markdown (e.g. plain text, JSON or the output of a command)
+  are now always shown as text; the ``unified`` and ``deepdiff`` differs, and new data of jobs with ``monospace: true``,
+  applied them instead. If a command outputs HTML that you want to see as such, set :ref:`is_markdown` to true.
+* HTML reports: Scripts, frames, plugins and forms in the data no longer work (see Security below).
 
 Added
 `````
@@ -83,9 +87,17 @@ Fixed
 `````
 * ``wdiff`` differ: Much faster when a large block of lines changes. Markdown links whose URL has parentheses and
   linked images are now kept whole.
+* ``unified`` differ: Links in HTML data are no longer garbled in HTML reports.
 
 Security
 ````````
+* HTML reports: A monitored website could run scripts in a report opened in a browser (e.g. with the ``browser``
+  reporter), or redirect it to another page, by including HTML in its data or in the page title used as the job's name.
+  Reports now have a `Content Security Policy <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP>`__ that
+  stops scripts, frames, plugins and forms, ``<meta>`` tags in the data are shown as text, and data that isn't HTML is
+  always escaped. In reStructuredText data, the directives that include files or raw HTML are ignored. See :ref:`html`.
+* HTML reports, ``unified`` differ: A monitored website could stall a run by serving text with a very long line of
+  words joined by hyphens, due to the time taken to look for links in it. This time is now linear with its length.
 * HTML reports, with any differ: A monitored website could stall a run by serving a page whose Markdown (e.g. from the
   ``html2text`` filter) has a line with many links or brackets that are not closed, due to the time the ``markdown2``
   library takes to convert it (its `issue 750 <https://github.com/trentm/python-markdown2/issues/750>`__). The library

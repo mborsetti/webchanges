@@ -5,6 +5,7 @@ from __future__ import annotations
 
 __lazy_modules__ = [
     'getpass',
+    'html',
     'importlib.machinery',
     'importlib.util',
     'json',
@@ -20,6 +21,7 @@ __lazy_modules__ = [
 
 import functools
 import getpass
+import html
 import importlib.machinery
 import importlib.util
 import json
@@ -242,12 +244,11 @@ def linkify(
     For example linkify("Hello http://tornadoweb.org!") would return 'Hello
     <a href="http://tornadoweb.org">http://tornadoweb.org</a>!'.
 
-    We are using a regex from tornado library https://github.com/tornadoweb/tornado/blob/master/tornado/escape.py.
-    This regex should avoid character entities other than &amp; so that we won't pick up &quot;, etc., but it is
-    vulnerable to Regular expression Denial of Service (ReDoS), which would divert computational resources to an
-    expensive regex match. The risk in this application is limited.
+    The text is escaped, so that none of it is HTML in the result: do not call this with text that is already HTML.
 
-    In the future, consider using linkify from the bleach project instead (requires importing another package).
+    We are using a regex adapted from the tornado library
+    https://github.com/tornadoweb/tornado/blob/master/tornado/escape.py. It runs on the text before it is escaped, and
+    the length of a protocol is limited so that the time taken is linear with the length of the text.
 
     :parameter text: The text to linkify.
     :parameter shorten: Long urls will be shortened for display.
@@ -271,12 +272,12 @@ def linkify(
 
     _url_re = re.compile(  # modified to catch all URL parameters
         r'\b('
-        r'(?:([\w-]+):(/{1,3})|www[.])'
+        r'(?:([\w-]{1,32}):(/{1,3})|www[.])'
         r'(?:('
-        r'?:(?:[^\s()])*(?:[^!"#$%&'
+        r'?:(?:[^\s()<>"])*(?:[^!"#$%&'
         r"'()*+,.:;<=>?@\[\]^`{|}~\s])"
         r')'
-        r'|(?:\((?:[^\s()])*\))'
+        r'|(?:\((?:[^\s()<>"])*\))'
         r')+'
         r')'
     )
@@ -289,10 +290,10 @@ def linkify(
         url: str = m.group(1)
         proto: str = m.group(2)
         if require_protocol and not proto:
-            return url  # not protocol, no linkify
+            return html.escape(url)  # not protocol, no linkify
 
         if proto and proto not in permitted_protocols:
-            return url  # bad protocol, no linkify
+            return html.escape(url)  # bad protocol, no linkify
 
         href: str = m.group(1)
         if not proto:
@@ -319,10 +320,6 @@ def linkify(
                 url = url[:max_len]
 
             if url != before_clip:
-                amp = url.rfind('&')
-                # avoid splitting html char entities
-                if amp > max_len - 5:
-                    url = url[:amp]
                 url += '...'
 
                 if len(url) >= len(before_clip):
@@ -330,12 +327,17 @@ def linkify(
                 else:
                     # full url is visible on mouse-over (for those who don't
                     # have a status bar, such as Safari by default)
-                    params += f' title={href}'
+                    params += f' title="{html.escape(href)}"'
 
-        return f'<a href="{href}"{params}>{url}</a>'
+        return f'<a href="{html.escape(href)}"{params}>{html.escape(url)}</a>'
 
-    # text = html.escape(text)
-    return _url_re.sub(make_link, text)
+    parts: list[str] = []
+    end = 0
+    for m in _url_re.finditer(text):
+        parts += (html.escape(text[end : m.start()]), make_link(m))
+        end = m.end()
+    parts.append(html.escape(text[end:]))
+    return ''.join(parts)
 
 
 _PYPI_CHECK_TTL_SECONDS = 86_400

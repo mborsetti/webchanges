@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import logging
+import re
 import smtplib
 import socket
 import sys
@@ -446,6 +447,68 @@ def test_html_markdown_to_html_tables() -> None:
         'End'
     )
     assert HtmlReporter.markdown_to_html(text, markdown_tables=False).count('<br>') == 4
+
+
+def _html_report(data: str, mime_type: str, **directives: Any) -> str:
+    """Return the HTML report of a new job with the data."""
+    from webchanges.reporters import HtmlReporter
+
+    test_report = Report(UrlwatchTest())  # ty:ignore[invalid-argument-type]
+    job = JobBase.unserialize({'url': 'https://example.com/', **directives})
+    job_state = JobState(None, job)  # ty:ignore[invalid-argument-type]
+    job_state.new_data = data
+    job_state.new_mime_type = mime_type
+    test_report.new(job_state)
+    config = test_report.config
+    reporter = HtmlReporter(
+        test_report,
+        config['report']['html'],  # ty:ignore[invalid-argument-type]
+        test_report.job_states,
+        1.0,
+        [],
+        config['differ_defaults'],
+    )
+    return '\n'.join(reporter.submit())
+
+
+def test_html_report_policy_comes_first() -> None:
+    """The policy stopping scripts applies only to what follows it, so nothing with data can come before it."""
+    report = _html_report('a', 'text/plain', name='</title><script>b</script>')
+    assert report.startswith(
+        '<!DOCTYPE html>\n<html>\n<head>\n<meta http-equiv="Content-Security-Policy" content="script-src \'none\'; '
+    )
+    assert '&lt;/title&gt;&lt;script&gt;b&lt;/script&gt;</title>' in report
+    assert '<script' not in report
+
+
+@pytest.mark.parametrize('mime_type', ['text/plain', 'text/markdown', 'text/html'])
+def test_html_report_has_no_redirect(mime_type: str) -> None:
+    """The data cannot add a <meta> tag, which could redirect the report to another page."""
+    data = 'a <meta http-equiv="refresh" content="0;url=https://example.com/"> b <META\nhttp-equiv=refresh> <metal>'
+    before, content = _html_report(data, mime_type).split('<h3>', 1)
+    assert before.count('<meta ') == 5
+    assert content.lower().count('&lt;meta') >= 2
+    assert not re.search(r'<meta\b', content, re.IGNORECASE)
+
+
+@pytest.mark.parametrize('monospace', [True, False])
+def test_html_report_escapes_plain_text(monospace: bool) -> None:
+    """Tags in data that is not HTML are shown as they are."""
+    assert '&lt;b&gt;a&lt;/b&gt; &amp;amp;' in _html_report('<b>a</b> &amp;', 'text/plain', monospace=monospace)
+    assert '<b>a</b>' in _html_report('<b>a</b>', 'text/html', monospace=monospace)
+
+
+def test_html_report_rst(tmp_path: Path) -> None:
+    """ReStructuredText data is converted, but cannot include files or raw HTML."""
+    pytest.importorskip('docutils')
+    file = tmp_path.joinpath('file.txt')
+    file.write_text('private')
+    data = f'*a*\n\n.. include:: {file.as_posix()}\n\n.. raw:: html\n\n   <u>raw</u>\n\n*b*\n'
+    report = _html_report(data, 'text/x-rst')
+    assert '<em>a</em>' in report
+    assert '<em>b</em>' in report
+    assert 'private' not in report
+    assert '<u>' not in report
 
 
 def _browser_reporter_report(old: str, new: str) -> tuple[Report, ReporterBase]:
