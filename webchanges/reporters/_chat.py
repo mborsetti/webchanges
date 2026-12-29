@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-__lazy_modules__ = ['asyncio', 'getpass', 'json', 'markdown2', 're', 'warnings']
+__lazy_modules__ = ['asyncio', 'getpass', 'json', 're', 'warnings']
 
 import asyncio
 import getpass
@@ -14,11 +14,9 @@ import re
 import warnings
 from typing import TYPE_CHECKING, Any
 
-from markdown2 import Markdown
-
 from webchanges.mailer import import_keyring
 from webchanges.reporters._base import MarkdownReporter, TextReporter, chunk_string
-from webchanges.util import SettingError, missing_dependency
+from webchanges.util import SettingError, markdown_parser, missing_dependency
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -262,9 +260,7 @@ class MatrixReporter(MarkdownReporter):
 
         client_api = matrix_client.api.MatrixHttpApi(homeserver_url, access_token)
 
-        body_html = Markdown(
-            extras={'fenced-code-blocks': None, 'highlightjs-lang': None, 'middle-word-em': False}
-        ).convert(body_markdown)
+        body_html = markdown_parser(document=True).render(body_markdown)
 
         try:
             client_api.send_message_event(

@@ -124,7 +124,7 @@ These Python packages are installed automatically by :program:`pip` when install
   removed, :program:`webchanges` uses ``httpx`` if installed, else ``requests`` or, failing that, ``curl_cffi``, except
   for the :ref:`ai_google <ai_google_diff>` differ, which requires ``httpx2`` or ``httpx``);
 * `lxml <https://lxml.de>`__;
-* `markdown2 <https://github.com/trentm/python-markdown2>`__;
+* `markdown-it-py <https://github.com/executablebooks/markdown-it-py>`__;
 * `msgpack <https://msgpack.org/>`__;
 * `platformdirs <https://github.com/platformdirs/platformdirs>`__;
 * `PyYAML <https://pyyaml.org/>`__;

@@ -625,7 +625,7 @@ def test_unified_diff_to_html_markdown_table(job_state: JobState) -> None:
 
 
 def test_unified_diff_to_html_markdown_extras(job_state: JobState) -> None:
-    """The markdown_extras job directive overrides the default markdown2 extras (here, reinstating middle-word-em)."""
+    """The markdown_extras job directive sets the options of the conversion (here, middle-word-em)."""
     # must add to fake headers to get what we want:
     inpt = '-fake head 1\n+fake head 2\n snake_case_name'
     job = JobBase.unserialize(

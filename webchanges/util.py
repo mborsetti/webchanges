@@ -18,6 +18,7 @@ __lazy_modules__ = [
     'time',
 ]
 
+import functools
 import getpass
 import importlib.machinery
 import importlib.util
@@ -40,9 +41,14 @@ import platformdirs
 from webchanges import __project_name__, __version__
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
     from types import ModuleType
+
+    from markdown_it import MarkdownIt
+    from markdown_it.rules_core import StateCore
+    from markdown_it.rules_inline import StateInline
+    from markdown_it.token import Token
 
     from webchanges.handler import JobState
 
@@ -485,33 +491,148 @@ def file_ownership_checks(filename: Path) -> list[str]:
     return file_ownership_errors
 
 
-# The markdown2 extras always used by mark_to_html(); a job's markdown_extras directive adds to or overrides them.
-MARKDOWN2_DEFAULT_EXTRAS: dict[str, Any] = {
-    'strike': None,  # text marked by double tildes is ~~strikethrough~~
-    'target-blank-links': None,  # <a> tags have rel="noopener" for added security
-    'middle-word-em': False,  # no emphasis within words, e.g. snake_case_names stay as they are
-}
+# The options of a job's markdown_extras directive, and those that are always on.
+MARKDOWN_EXTRAS = frozenset({'middle-word-em', 'smarty-pants'})
+MARKDOWN_EXTRAS_ALWAYS_ON = frozenset({'strike', 'target-blank-links'})
+
+# In Markdown, a code span (to be left as it is) or the URL and title of a link without unescaped parentheses.
+MARKDOWN_LINK_TARGET = r'`[^`]+`|(?<=\]\()(?P<target>[^()\\<>\n]*+(?:\\.[^()\\<>\n]*+)*+)(?=\))'
+
+# The start of a line of Markdown with so many nested quotes and lists that the parser would leave out its text.
+MARKDOWN_DEEP_NESTING = r'(?:>\s*|(?:[*+-]|\d{1,9}[.)])\s+){8}'
+
+
+def markdown_parser(extras: Mapping[str, Any] | None = None, *, document: bool = False) -> MarkdownIt:
+    """Return a CommonMark parser, whose render() method converts Markdown to HTML.
+
+    :param extras: A job's markdown_extras directive: 'middle-word-em' for emphasis within words, which is otherwise
+       left as it is (e.g. snake_case_name, 2*3*4), and 'smarty-pants' for typographic quotes, dashes and ellipses. An
+       option is on unless its value is false; others are ignored, with a warning.
+    :param document: Whether the text is a whole document and not a line of it, which has no tables or code blocks.
+    :returns: The parser.
+    """
+    return _markdown_parser(frozenset(k for k, v in (extras or {}).items() if v is None or v), document)
+
+
+@functools.lru_cache
+def _markdown_parser(extras: frozenset[str], document: bool) -> MarkdownIt:
+    """Make a parser for markdown_parser(), once for each set of options as it is used for every line of a report."""
+    from markdown_it import MarkdownIt
+    from markdown_it.rules_inline.state_inline import Delimiter
+
+    if unsupported := extras - MARKDOWN_EXTRAS - MARKDOWN_EXTRAS_ALWAYS_ON:
+        logger.warning(
+            "Job directive 'markdown_extras': Ignoring %s, as only %s are supported",
+            ', '.join(f"'{extra}'" for extra in sorted(unsupported)),
+            ' and '.join(f"'{extra}'" for extra in sorted(MARKDOWN_EXTRAS)),
+        )
+    middle_word_em = 'middle-word-em' in extras
+
+    def emphasis(state: StateInline, silent: bool) -> bool:
+        """As the library's rule, but a single marker within a word is one only if (and always if) middle_word_em."""
+        marker = state.src[state.pos]
+        if silent or marker not in '*_':
+            return False
+        scanned = state.scanDelims(state.pos, middle_word_em or marker == '*')
+        end = state.pos + scanned.length
+        if (
+            not middle_word_em
+            and scanned.length == 1
+            and state.src[max(state.pos - 1, 0) : state.pos].isalnum()
+            and state.src[end : end + 1].isalnum()
+        ):
+            return False
+        for _ in range(scanned.length):
+            state.push('text', '', 0).content = marker
+            state.delimiters.append(
+                Delimiter(
+                    marker=ord(marker),
+                    length=scanned.length,
+                    token=len(state.tokens) - 1,
+                    end=-1,
+                    open=scanned.can_open,
+                    close=scanned.can_close,
+                )
+            )
+        state.pos = end
+        return True
+
+    def show_overlapping_markers(state: StateCore) -> None:
+        """Show as they are the emphasis markers that would overlap a <span>, e.g. of a change marked by wdiff."""
+        for block in state.tokens:
+            open_tags: list[Token] = []  # spans and emphasis
+            open_emphasis: list[Token] = []
+            for token in block.children or ():
+                if token.type == 'html_inline':
+                    if token.content.startswith('<span'):
+                        open_tags.append(token)
+                    elif token.content == '</span>':
+                        while open_tags and open_tags.pop().type != 'html_inline':
+                            pass
+                elif token.type in {'em_open', 'strong_open', 's_open'}:
+                    open_tags.append(token)
+                    open_emphasis.append(token)
+                elif token.type in {'em_close', 'strong_close', 's_close'}:
+                    start = open_emphasis.pop()
+                    while open_tags and open_tags[-1].type == 'text':  # a marker shown as it is
+                        open_tags.pop()
+                    if open_tags and open_tags[-1] is start:
+                        open_tags.pop()
+                    else:
+                        for marker in (start, token):
+                            marker.type, marker.tag, marker.nesting, marker.content = 'text', '', 0, marker.markup
+
+    parser = MarkdownIt('commonmark', {'typographer': 'smarty-pants' in extras})
+    parser.enable('strikethrough')
+    if 'smarty-pants' in extras:
+        parser.enable(['replacements', 'smartquotes'])
+    if document:
+        parser.enable('table')
+    else:
+        parser.disable('fence')  # the ``` line would disappear
+    parser.inline.ruler.at('emphasis', emphasis)
+    parser.core.ruler.push('show_overlapping_markers', show_overlapping_markers)
+    parser.validateLink = lambda url: True  # any scheme, e.g. file: links and data: images
+    return parser
+
+
+def _markdown_link_target(match: re.Match[str]) -> str:
+    """Write the URL and title of a link as CommonMark requires.
+
+    The html2text filter does not escape spaces in URLs or double quotes in titles, e.g. ``[a](b c "the "d"")``.
+
+    :param match: A match of MARKDOWN_LINK_TARGET.
+    :returns: The text to replace it with.
+    """
+    if match['target'] is None:  # a code span
+        return match[0]
+    url, has_title, title = match['target'].strip().partition(' "')
+    if has_title and not title.endswith('"'):
+        return match[0]
+    url = url.strip()
+    if ' ' in url:
+        url = f'<{url}>'
+    if not has_title:
+        return url
+    title = title[:-1].replace('"', '&quot;')
+    return f'{url} "{title}"'
 
 
 def mark_to_html(
     text: str,
     markdown_padded_tables: bool | None = False,
-    extras: Iterable[str] | dict[str, Any] | None = None,
+    extras: Mapping[str, Any] | None = None,
+    *,
+    document: bool = False,
 ) -> str:
     """Converts a line of Markdown (e.g. as generated by html2text filter) to html.
 
     :param text: The text in Markdown format.
     :param markdown_padded_tables: If true, monospace the tables for alignment.
-    :param extras: Additional markdown2 extras, as names or as a dict of name: options (None if it has none); they
-       are applied over MARKDOWN2_DEFAULT_EXTRAS, e.g. ``{'middle-word-em': True}`` restores emphasis within words.
+    :param extras: The options of the job's markdown_extras directive; see markdown_parser().
+    :param document: Whether the text is a whole document and not a line of it; see markdown_parser().
     :return: The text in html format.
     """
-    from markdown2 import Markdown
-
-    markdowner_extras = MARKDOWN2_DEFAULT_EXTRAS.copy()
-    if extras:
-        markdowner_extras.update(extras if isinstance(extras, dict) else dict.fromkeys(extras))
-    markdowner = Markdown(extras=markdowner_extras)
     if text == '* * *':  # manually expand horizontal ruler since <hr> is used to separate jobs
         return '-' * 80
     pre = ''
@@ -532,13 +653,19 @@ def mark_to_html(
         pre += '<span style="font-family:monospace;white-space:pre-wrap">'
         post += '</span>'
     text = text.replace('[](', '[[_Link with no text_]](')  # Add link text where missing
-    html_out = str(markdowner.convert(text)).rstrip('\n')  # convert markdown to html
-    # fixes for Gmail
-    html_out = html_out.replace('<a', '<a style="font-family:inherit"')  # fix <a> tag styling
+    text = re.sub(MARKDOWN_LINK_TARGET, _markdown_link_target, text)
+    parser = markdown_parser(extras, document=document)
+    render = parser.renderInline if re.match(MARKDOWN_DEEP_NESTING, text) else parser.render
+    html_out = render(text).rstrip('\n')  # convert markdown to html
+    html_out = html_out.replace('\xa0', '&nbsp;')
+    # links open in a new tab, without a reference to the report; the styling is a fix for Gmail (as are those below)
+    html_out = html_out.replace('<a ', '<a style="font-family:inherit" rel="noopener" target="_blank" ')
     html_out = html_out.replace('<img', '<img style="max-width:600px;height:auto"')
-    html_out = html_out.replace('<code>', '<span style="font-family:monospace;white-space:pre-wrap">')
+    html_out = re.sub(
+        '<code(?: class="[^"]*")?>', '<span style="font-family:monospace;white-space:pre-wrap">', html_out
+    )
     html_out = html_out.replace('</code>', '</span>')
-    if 'tables' in markdowner_extras:
+    if document:
         html_out = html_out.replace('<table>', '<table border="1" cellspacing="0">')
     # remove <p> tags wrapping
     html_out, sub = re.subn(r'^<p>|</p>$', '', html_out)  # remove paragraph tags
@@ -634,14 +761,14 @@ def markdown_table_html(rows: Iterable[tuple[Sequence[str], bool, str]]) -> str:
 def markdown_table_to_html(
     lines: Sequence[str],
     separator: int | None,
-    extras: Iterable[str] | dict[str, Any] | None = None,
+    extras: Mapping[str, Any] | None = None,
     styles: Sequence[str] | None = None,
 ) -> str:
     """Render the lines of a Markdown table (one of the runs found by markdown_table_runs()) as an HTML table.
 
     :param lines: The table's lines.
     :param separator: The index of its separator line in lines (dropped; the lines before it are the header), or None.
-    :param extras: The markdown2 extras used to convert each cell (see mark_to_html()).
+    :param extras: The options used to convert each cell (see mark_to_html()).
     :param styles: A style for the cells of each line (e.g. the colors of the added lines in a diff), or None.
     :returns: The HTML table, on one line.
     """

@@ -1999,7 +1999,7 @@ class ImageDiffer(DifferBase):
             ),
             'html': '<br>\n'.join(
                 [
-                    mark_to_html(summary, extras={'tables': None, **(self.job.markdown_extras or {})})
+                    mark_to_html(summary, extras=self.job.markdown_extras, document=True)
                     .replace('<h2>', '<h3>')
                     .replace('</h2>', '</h3>'),
                     '',
@@ -2479,7 +2479,7 @@ class AIGoogleDiffer(DifferBase):
             'markdown': (f'{summary}\n\n{diff_report["markdown"]}' + (f'\n* * *\n{footer}' if footer else '')),
             'html': '\n'.join(
                 [
-                    mark_to_html(summary, extras={'tables': None, **(self.job.markdown_extras or {})})
+                    mark_to_html(summary, extras=self.job.markdown_extras, document=True)
                     .replace('<h2>', '<h3>')
                     .replace('</h2>', '</h3>'),
                     '<br>',

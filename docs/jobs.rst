@@ -1675,41 +1675,35 @@ Tells the ``html`` report that the data is in reStructuredText format and should
 
 markdown_extras
 ---------------
-Options for the `markdown2 <https://github.com/trentm/python-markdown2>`__ library used to convert Markdown data (see
-:ref:`is_markdown`) into HTML for the ``html`` and ``email`` reports, as a dict of its `extras
-<https://github.com/trentm/python-markdown2/wiki/Extras>`__: the name of each extra, followed by its options or by
-nothing (``null``) if it takes none.
+Options used to convert Markdown data (see :ref:`is_markdown`) into HTML for the ``html`` and ``email`` reports, as a
+dict of the name of each option followed by ``true``:
 
-The extras specified are applied over the following ones, which :program:`webchanges` always uses:
+* ``middle-word-em``: renders emphasis markers within a word, so that ``snake_case_name`` becomes snake\ *case*\ name.
+  By default, they are left as they are.
+* ``smarty-pants``: renders straight quotes as “curly quotes”, ``--`` and ``---`` as en and em dashes, ``...`` as an
+  ellipsis, and ``(c)``, ``(r)``, ``(tm)`` and ``+-`` as symbols.
 
-* ``strike``: text enclosed in double tildes is ``~~struck through~~``;
-* ``target-blank-links``: links open in a new tab or window;
-* ``middle-word-em: false``: emphasis markers within a word are left as they are, so that ``snake_case_name`` is not
-  rendered as snake\ *case*\ name.
-
-To reinstate the emphasis within words (the library's default), for example:
+For example:
 
 .. code-block:: yaml
 
    url: https://example.com/
    markdown_extras:
      middle-word-em: true
+     smarty-pants: true
 
-Or, to also render straight quotes and double dashes as typographic ones (“curly quotes” and en dashes):
-
-.. code-block:: yaml
-
-   url: https://example.com/
-   markdown_extras:
-     smarty-pants:
-
-Note that the data of a report is converted one line at a time, so extras that act on blocks of lines (e.g.
-``tables`` or ``fenced-code-blocks``) have no effect there.
+Text enclosed in double tildes is always ``~~struck through~~``, and links always open in a new tab or window. The data
+is converted by the `markdown-it-py <https://github.com/executablebooks/markdown-it-py>`__ library, which follows the
+`CommonMark <https://commonmark.org/>`__ standard.
 
 The directive can be set for all jobs, or for all jobs of a kind, with ``job_defaults`` in the configuration file
 (see :ref:`here <job_defaults>`).
 
 .. versionadded:: 3.38
+
+.. versionchanged:: NEXT
+   Only ``middle-word-em`` and ``smarty-pants`` are supported; the other options were specific to the ``markdown2``
+   library, which is no longer used, and are ignored with a warning.
 
 
 .. _markdown_padded_tables:

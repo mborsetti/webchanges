@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import time
+from html import unescape
+from typing import Any
+
 import pytest
 
 from webchanges.util import (
+    _markdown_parser,
     chunk_string,
     dur_text,
     get_new_version_number,
     is_markdown_table_separator,
     linkify,
+    mark_to_html,
     markdown_table_runs,
     split_markdown_table_row,
 )
@@ -123,3 +129,95 @@ def test_split_markdown_table_row() -> None:
     assert split_markdown_table_row(r'| a \| b | |') == [r'a \| b', '']
     assert is_markdown_table_separator('| :--- | ---: |')
     assert not is_markdown_table_separator('| a | --- |')
+
+
+LINK = '<a style="font-family:inherit" rel="noopener" target="_blank" href='
+CODE = '<span style="font-family:monospace;white-space:pre-wrap">'
+
+
+@pytest.mark.parametrize(
+    ('text', 'expected'),
+    [
+        ('**a** _b_ *c* ~~d~~', '<strong>a</strong> <em>b</em> <em>c</em> <s>d</s>'),
+        ('snake_case_name 2*3*4', 'snake_case_name 2*3*4'),  # no emphasis within words
+        ('un**frigging**believable', 'un<strong>frigging</strong>believable'),
+        ('## Title', '<strong>Title</strong>'),
+        ('#hashtag', '#hashtag'),
+        ('  * item', '&nbsp;&nbsp;● item'),
+        ('`a  b` c', f'{CODE}a  b</span>&nbsp;c'),
+        ('```', '```'),  # a line of a code block, not an empty code block
+        ('[a](b)', f'{LINK}"b">a</a>'),
+        ('[](b)', f'{LINK}"b">[<em>Link with no text</em>]</a>'),
+        ('[a](https://b.org/c_\\(d\\))', f'{LINK}"https://b.org/c_(d)">a</a>'),  # escaped by html2text
+        ('[a](b c.html)', f'{LINK}"b%20c.html">a</a>'),  # html2text does not escape spaces
+        ('[a](b c "d")', f'{LINK}"b%20c" title="d">a</a>'),
+        ('[a](b "say "hi"")', f'{LINK}"b" title="say &quot;hi&quot;">a</a>'),  # nor quotes
+        ('`[a](b c)`', f'{CODE}[a](b c)</span>'),
+        ('[a](file:///b)', f'{LINK}"file:///b">a</a>'),
+        ('<a href="b">c</a>', f'{LINK}"b">c</a>'),
+        ('<abbr>a</abbr>', '<abbr>a</abbr>'),
+        ('![a](b)', '<img style="max-width:600px;height:auto" src="b" alt="a" />'),
+        # emphasis does not overlap with spans, such as those marking the changes
+        ('<span>**</span>a<span>**</span>', '<span>**</span>a<span>**</span>'),
+        ('**a <span>b** c</span>', '**a <span>b** c</span>'),
+        ('*a **b <span>c** d</span> e*', '<em>a **b <span>c** d</span> e</em>'),
+        ('**a <span>b</span>** ~~c~~', '<strong>a <span>b</span></strong> <s>c</s>'),
+    ],
+)
+def test_mark_to_html(text: str, expected: str) -> None:
+    """Test how a line of Markdown is rendered."""
+    assert mark_to_html(text) == expected
+
+
+@pytest.mark.parametrize('text', ['>' * 200 + 'text', '> ' * 30 + 'text', '- ' * 30 + 'text', '1. ' * 30 + 'text'])
+def test_mark_to_html_deep_nesting(text: str) -> None:
+    """Test that the text of a line with many nested quotes or lists is not lost."""
+    assert mark_to_html(text).endswith('text')
+
+
+def test_mark_to_html_document() -> None:
+    """Test that tables and code blocks of a whole document are rendered."""
+    html = mark_to_html('a\n\n| b | c |\n|---|---|\n| 1 | 2 |\n\n```python\nd\n```\n', document=True)
+    assert '<table border="1" cellspacing="0">' in html
+    assert '<td>2</td>' in html
+    assert f'<pre>{CODE}d\n</span></pre>' in html
+
+
+@pytest.mark.parametrize(
+    ('extras', 'expected'),
+    [
+        (None, 'a_b_c "d" -- e...'),
+        ({'middle-word-em': True}, 'a<em>b</em>c "d" -- e...'),
+        ({'middle-word-em': False}, 'a_b_c "d" -- e...'),
+        ({'smarty-pants': None}, 'a_b_c “d” – e…'),
+        ({'strike': None, 'target-blank-links': None}, 'a_b_c "d" -- e...'),
+    ],
+)
+def test_mark_to_html_extras(extras: dict[str, Any] | None, expected: str, caplog: pytest.LogCaptureFixture) -> None:
+    """Test the options of the markdown_extras directive."""
+    _markdown_parser.cache_clear()
+    assert unescape(mark_to_html('a_b_c "d" -- e...', extras=extras)) == expected
+    assert not caplog.records
+
+
+def test_mark_to_html_extras_not_supported(caplog: pytest.LogCaptureFixture) -> None:
+    """Test that options that are not supported are ignored, with a single warning."""
+    _markdown_parser.cache_clear()
+    for _ in range(2):
+        assert mark_to_html('a_b_c', extras={'wiki-tables': None, 'footnotes': {}, 'smarty-pants': None}) == 'a_b_c'
+    assert [record.message for record in caplog.records] == [
+        (
+            "Job directive 'markdown_extras': Ignoring 'wiki-tables', as only 'middle-word-em' and 'smarty-pants' are "
+            'supported'
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    'unit', ['[', '![', '[](', '[a](', '[a][', '](a ', '](a "', '*a ', '*a_ ', '~~a ', '<span>*', '`a``', '<a ', '<!--']
+)
+def test_mark_to_html_hostile_data(unit: str) -> None:
+    """Test that a line made to be slow to render is not: these take well below 1 s, or minutes in quadratic time."""
+    start = time.process_time()
+    assert mark_to_html(unit * (20_000 // len(unit)))
+    assert time.process_time() - start < 10

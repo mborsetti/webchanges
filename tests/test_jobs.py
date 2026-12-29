@@ -1354,7 +1354,7 @@ def test_validate_wrong_type_bool() -> None:
 
 
 def test_validate_wrong_type_markdown_extras() -> None:
-    """markdown_extras takes a dict of markdown2 extras, not a list of their names."""
+    """markdown_extras takes a dict of options, not a list of their names."""
     job_data = {'url': 'https://www.example.com', 'markdown_extras': ['tables']}
     with pytest.raises(ValueError, match="Error in directive 'markdown_extras'"):
         JobBase.unserialize(job_data)

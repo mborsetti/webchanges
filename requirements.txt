@@ -3,7 +3,7 @@ h2
 html2text
 httpx2
 lxml
-markdown2
+markdown-it-py>=3
 msgpack
 platformdirs
 pyyaml

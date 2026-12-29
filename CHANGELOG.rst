@@ -40,6 +40,19 @@ Version NEXT
 -------------------
 Unreleased
 
+⚠ Breaking Changes
+``````````````````
+* The :ref:`markdown_extras` job directive now supports only ``middle-word-em`` and ``smarty-pants``. The other options
+  it accepted were specific to the ``markdown2`` library, which has been replaced (see below); they are ignored, with a
+  warning. ``strike`` and ``target-blank-links`` can be removed, as they are always on.
+
+⚠ Upgrade Notes
+```````````````
+* HTML reports: Markdown data can look slightly different, as it is now converted following the `CommonMark
+  <https://commonmark.org/>`__ standard. For example, ``#text`` without a space is no longer a heading, and some
+  emphasis markers next to punctuation (e.g. in ``_int_ _|__None_``) are paired differently. Only the report changes, not
+  the data that is saved and compared, so this does not trigger notifications by itself.
+
 Added
 `````
 * Browser jobs: The new :ref:`executable_path` directive launches the browser executable at the given path instead of
@@ -55,6 +68,11 @@ Changed
   the ``DevToolsActivePort`` file that Chrome writes once you turn on remote debugging at
   ``chrome://inspect/#remote-debugging``. It no longer uses the fixed port 58489; to attach to a browser listening
   there, set the directive to ``ws://127.0.0.1:58489/devtools/browser``. See :ref:`connect_over_cdp`.
+* Reports: Markdown is now converted to HTML with `markdown-it-py
+  <https://github.com/executablebooks/markdown-it-py>`__ instead of ``markdown2``. ``markdown2`` can take minutes on a
+  line made to be slow to convert (see Security below) and has no released fix; ``markdown-it-py`` takes a time that is
+  linear with the length of the line, is about four times faster on ordinary lines, follows the CommonMark standard, and
+  is much more widely used. It is installed automatically when upgrading.
 
 Removed
 ```````
@@ -68,6 +86,10 @@ Fixed
 
 Security
 ````````
+* HTML reports, with any differ: A monitored website could stall a run by serving a page whose Markdown (e.g. from the
+  ``html2text`` filter) has a line with many links or brackets that are not closed, due to the time the ``markdown2``
+  library takes to convert it (its `issue 750 <https://github.com/trentm/python-markdown2/issues/750>`__). The library
+  has been replaced.
 * ``wdiff`` differ: A monitored website could stall a run by serving data made to be slow to compare, such as HTML with
   many comments that are not closed (GHSA-r48x-85qj-qfrr; versions 3.40.0 and 3.40.1). The time to split data into words
   now grows linearly with its length, and a block of changed lines with more than about 20,000 words is reported as

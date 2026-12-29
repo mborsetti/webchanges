@@ -634,8 +634,28 @@
     },
     "markdown_extras": {
       "type": "object",
-      "description": "markdown2 library 'extras' used when rendering Markdown data as HTML, as name: options (null if it takes none); see https://github.com/trentm/python-markdown2/wiki/Extras. Applied over the defaults strike, target-blank-links and middle-word-em: false; e.g. middle-word-em: true restores emphasis within words.",
-      "default": { "strike": null, "target-blank-links": null, "middle-word-em": false }
+      "description": "Options used when rendering Markdown data as HTML.",
+      "properties": {
+        "middle-word-em": {
+          "type": ["boolean", "null"],
+          "description": "Render emphasis markers within a word, e.g. snake_case_name as snake, case in italics, name.",
+          "default": false
+        },
+        "smarty-pants": {
+          "type": ["boolean", "null"],
+          "description": "Render straight quotes, double and triple dashes and three dots as typographic ones, and (c), (r), (tm) and +- as symbols.",
+          "default": false
+        },
+        "strike": {
+          "description": "Always on: ~~text~~ is struck through.",
+          "deprecated": true
+        },
+        "target-blank-links": {
+          "description": "Always on: links open in a new tab or window.",
+          "deprecated": true
+        }
+      },
+      "additionalProperties": false
     },
     "markdown_padded_tables": {
       "type": "boolean",

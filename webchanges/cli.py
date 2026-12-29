@@ -734,7 +734,7 @@ def _dependencies() -> list[str]:
         'jsbeautifier',
         'keyring',
         'lxml',
-        'markdown2',
+        'markdown-it-py',
         'matrix_client',
         'msgpack',
         'packaging',
