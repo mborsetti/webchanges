@@ -15,6 +15,7 @@ import random
 import re
 import string
 import sys
+import time
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -1853,6 +1854,21 @@ WDIFF_TEST_DATA = [
         ['\x1b[91m<!-- old -->\x1b[0m \x1b[92m<!-- new -->\x1b[0m'],
         ['<!-- new -->'],
     ),
+    # the words of a comment that ends on a line that is not changed are compared
+    (
+        'text/html',
+        '<!-- build 1\nnotes -->\n',
+        '<!-- build 2\nnotes -->\n',
+        ['<!-- build [-1-] {+2+}', 'notes -->'],
+        ['<!-- build \x1b[91m1\x1b[0m \x1b[92m2\x1b[0m', 'notes -->'],
+        [
+            (
+                '<!-- build <span style="background-color:#fff0f0;color:#9c1c1c;text-decoration:line-through;">1</span>'
+                ' <span style="background-color:#d1ffd1;color:#082b08;">2</span><br>'
+            ),
+            'notes -->',
+        ],
+    ),
 ]
 
 
@@ -1927,6 +1943,105 @@ def test_wdiff_lines(old_data: str, new_data: str, expected: list[str], job_stat
     job_state.new_data = new_data
     job_state.job.differ = {'name': 'wdiff', 'color': False}
     assert job_state.get_diff().splitlines()[2:] == expected
+
+
+@pytest.mark.parametrize(
+    ('mime_type', 'text', 'expected'),
+    [
+        ('text/html', 'a<!-- b --><i>c', ['a', '<!-- b -->', '<i>', 'c']),
+        ('text/html', '<!-- a --><!-- <i>b', ['<!-- a -->', '<', '!', '-', '-', '<i>', 'b']),  # one is not closed
+        ('text/html', '<!--><i>b', ['<!-->', '<i>', 'b']),
+        ('text/markdown', '[a](b) ![c](d)', ['[a](b)', '![c](d)']),
+        ('text/markdown', '[![a](b)](c)', ['[![a](b)](c)']),  # a linked image
+        ('text/markdown', '[a](https://b.org/c_(d)) e', ['[a](https://b.org/c_(d))', 'e']),
+        ('text/markdown', '[a](https://b.org/c\\(d) e', ['[a](https://b.org/c\\(d)', 'e']),  # escaped by html2text
+        ('text/markdown', '[a [b](c)', ['[', 'a', '[b](c)']),  # the first bracket is not part of a link
+        ('text/markdown', '[a](b\nc)', ['[', 'a', ']', '(', 'b', 'c', ')']),
+    ],
+)
+def test_wdiff_tokenize(mime_type: str, text: str, expected: list[str], job_state: JobState) -> None:
+    """Test the words that comments, links and images are split into, and that no text is lost."""
+    lead, words, gaps = WdiffDiffer(job_state).tokenize(text, mime_type)
+    assert words == expected
+    assert lead + ''.join(word + gap for word, gap in zip(words, gaps, strict=True)) == text
+
+
+@pytest.mark.parametrize(
+    ('mime_type', 'new_data'),
+    [
+        ('text/html', '<!--<a>' * 20_000),
+        ('text/plain', 'a ' * 20_000 + 'b'),
+        ('text/plain', 'a\n' * 20_000 + 'b'),
+    ],
+    ids=['unclosed comments', 'repeated word', 'repeated line'],
+)
+def test_wdiff_hostile_data(mime_type: str, new_data: str, job_state: JobState) -> None:
+    """Test that data made to be slow to compare is not: these take well below 1 s, or minutes in quadratic time."""
+    job_state.old_data = new_data[:-1] + 'c'
+    job_state.new_data = new_data
+    job_state.old_mime_type = job_state.new_mime_type = mime_type
+    job_state.job.differ = {'name': 'wdiff', 'color': False}
+    start = time.process_time()
+    assert job_state.get_diff()
+    assert time.process_time() - start < 10
+
+
+@pytest.mark.parametrize('text', ['[' * 100_000, '[](' * 50_000], ids=['open brackets', 'open links'])
+def test_wdiff_tokenize_hostile_markdown(text: str, job_state: JobState) -> None:
+    """Test that Markdown with many links that are not closed is split into words in linear time."""
+    start = time.process_time()
+    words = WdiffDiffer(job_state).tokenize(text, 'text/markdown')[1]
+    assert time.process_time() - start < 10
+    assert words == list(text)
+
+
+def test_wdiff_semantic_cleanup_many_changes(job_state: JobState) -> None:
+    """Test that merging many changes into one takes a time that is linear with their number."""
+    count = 10_000
+    a = ['old', 'words', 'same'] * count
+    b = ['new', 'text', 'same'] * count
+    opcodes = [
+        opcode
+        for k in range(0, 3 * count, 3)
+        for opcode in (('replace', k, k + 2, k, k + 2), ('equal', k + 2, k + 3, k + 2, k + 3))
+    ]
+    start = time.process_time()
+    merged = WdiffDiffer(job_state).semantic_cleanup(opcodes, a, b, [' '] * len(b))
+    assert time.process_time() - start < 10
+    end = 3 * count
+    assert merged == [('replace', 0, end - 1, 0, end - 1), ('equal', end - 1, end, end - 1, end)]
+
+
+@pytest.mark.parametrize(
+    ('old', 'new', 'expected'),
+    [
+        # within the limit of 4 x 4 words: all the changes are found
+        ('a b c d', 'a x c y', [('equal', 0, 1), ('replace', 1, 2), ('equal', 2, 3), ('replace', 3, 4)]),
+        # over the limit: within it once the words in common at the start and end are set aside
+        (
+            'a b c d e f',
+            'a x c y e f',
+            [('equal', 0, 1), ('replace', 1, 2), ('equal', 2, 3), ('replace', 3, 4), ('equal', 4, 6)],
+        ),
+        # still over the limit without them: replaced as a whole
+        ('a b c d e f g', 'a x c d e y g', [('equal', 0, 1), ('replace', 1, 6), ('equal', 6, 7)]),
+        ('a b c d e', 'x b c d y', [('replace', 0, 5)]),
+        # only added or deleted words
+        ('a b c d', 'a b c d e f', [('equal', 0, 4), ('insert', 4, 4)]),
+        ('a a a a a', 'a a a a', [('equal', 0, 4), ('delete', 4, 5)]),
+        ('a b c d e', 'a b c d e', [('equal', 0, 5)]),
+    ],
+)
+def test_wdiff_get_opcodes_limit(
+    old: str, new: str, expected: list[tuple[str, int, int]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that long lists are compared without their common ends, and replaced if what remains is still too long."""
+    monkeypatch.setattr(WdiffDiffer, 'MAX_ITEMS', 4)
+    a, b = old.split(), new.split()
+    opcodes = WdiffDiffer.get_opcodes(a, b)
+    assert [opcode[:3] for opcode in opcodes] == expected
+    assert [word for _, _, _, j1, j2 in opcodes for word in b[j1:j2]] == b
+    assert all(a[i1:i2] == b[j1:j2] for tag, i1, i2, j1, j2 in opcodes if tag == 'equal')
 
 
 @pytest.mark.parametrize('mime_type', ['text/plain', 'text/markdown'])

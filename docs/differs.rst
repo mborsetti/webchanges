@@ -881,6 +881,9 @@ no external dependency:
   with the old one (e.g. "the", "of"): unchanged words between two changes are included in them when they are no more
   than either (as the semantic cleanup of `diff-match-patch <https://github.com/google/diff-match-patch>`__ does),
   except at the start or end of a line.
+* To limit the time a comparison takes, a block of changed lines with more than about 20,000 words is reported as
+  replaced, except for the words at its start and end that have not changed. If this happens with a page that has no
+  line breaks, add them with a filter (e.g. :ref:`beautify`).
 
 When the data is Markdown, links, images and code spans are words (a change marker inside them would break them), and
 bold (``**``, ``__``) and strikethrough (``~~``) markers are words of their own, so a change to a word inside an
@@ -894,9 +897,12 @@ ones kept as they are), and only the text is marked, so that the report remains 
 When unchanged lines are skipped, they are reported using ``@@``. For example, ``@@ 1...22 @@`` means that lines 1 to
 22 of the diff are skipped from the report as they are unchanged.
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.40
    Compares lines first, ignores changes of whitespace only, splits punctuation and Han and kana characters into words
    of their own, reports rewritten phrases as one change, and keeps the HTML report of HTML data valid.
+
+.. versionchanged:: NEXT
+   Reports very large blocks of changed lines as replaced.
 
 Example
 ```````

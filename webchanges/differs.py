@@ -13,6 +13,7 @@ __lazy_modules__ = [
     'html2text',
     'importlib.util',
     'io',
+    'itertools',
     'json',
     'math',
     'pathlib',
@@ -31,6 +32,7 @@ import base64
 import difflib
 import html
 import importlib.util
+import itertools
 import logging
 import math
 import os
@@ -2510,12 +2512,37 @@ class WdiffDiffer(DifferBase):
     # apostrophes (e.g. 2.50, 1,000, e-mail, don't); or any other character that is not whitespace (e.g. punctuation).
     _WORD = rf"[{_CJK}]|(?:(?![{_CJK}])\w)+(?:['’.,:/-](?:(?![{_CJK}])\w)+)*|[^\w\s]"
     WORD_RE = re.compile(_WORD)
+    # The data may come from a hostile website, so the time these regexes take must grow linearly with its length: no
+    # part of a word may be searched for up to the end of the text again and again, from each place it could start at.
     # In Markdown, links and images, code spans and emphasis markers are words too: a change marker inside a link or
-    # a code span would break it.
-    MARKDOWN_WORD_RE = re.compile(rf'!?\[[^\]\n]*\]\([^)\n]*\)|`[^`\n]+`|\*\*|__|~~|{_WORD}')
-    # In HTML, tags, comments and character references are words too.
-    HTML_WORD_RE = re.compile(rf'<!--.*?-->|<[^<>]+>|&#?\w+;|{_WORD}', re.DOTALL)
-    HTML_TAG_RE = re.compile(r'(<!--.*?-->|<[^<>]+>)', re.DOTALL)
+    # a code span would break it. As in CommonMark, brackets in a link's text and parentheses in its URL are balanced
+    # (here one level deep, e.g. a linked image) or escaped with a backslash (as html2text does in URLs).
+    _MARKDOWN_LINK = r'!?\[(?:[^\[\]\\\n]|\\.|\[[^\[\]\n]*\])*+\]\((?:[^()\\\n]|\\.|\([^()\n]*\))*+\)'
+    MARKDOWN_WORD_RE = re.compile(rf'{_MARKDOWN_LINK}|`[^`\n]+`|\*\*|__|~~|{_WORD}')
+    # In HTML, tags, comments and character references are words too. Each regex is paired with the one to use where no
+    # comment is closed; see find_html().
+    _HTML_COMMENT = r'<!--.*?-->'
+    _HTML_TAG = r'<[^<>]+>'
+    _HTML_WORD = rf'{_HTML_TAG}|&#?\w+;|{_WORD}'
+    HTML_WORD_RES = (re.compile(rf'{_HTML_COMMENT}|{_HTML_WORD}', re.DOTALL), re.compile(_HTML_WORD))
+    HTML_TAG_RES = (re.compile(rf'{_HTML_COMMENT}|{_HTML_TAG}', re.DOTALL), re.compile(_HTML_TAG))
+    # The time difflib.SequenceMatcher takes grows with the product of the lengths of the two sequences compared: with
+    # hostile data it is tens of seconds at this number of items each, and about an hour at ten times as many.
+    MAX_ITEMS = 20_000
+
+    @staticmethod
+    def find_html(regexes: tuple[re.Pattern[str], re.Pattern[str]], text: str) -> Iterator[re.Match[str]]:
+        """Find the words or tags of HTML text, in a time that is linear with its length.
+
+        Looking for the end of a comment that is not closed takes going through the rest of the text, so the text after
+        the last ``-->`` is searched without looking for comments.
+
+        :param regexes: HTML_WORD_RES or HTML_TAG_RES.
+        :param text: The text.
+        :returns: The matches.
+        """
+        closed = text.rfind('-->') + 3 if '-->' in text else 0
+        return itertools.chain(regexes[0].finditer(text, 0, closed), regexes[1].finditer(text, closed))
 
     def tokenize(self, text: str, mime_type: str) -> tuple[str, list[str], list[str]]:
         """Split text into words, as Markdown, HTML or plain text according to its media type.
@@ -2525,16 +2552,16 @@ class WdiffDiffer(DifferBase):
         :returns: The whitespace before the first word, the words, and the whitespace following each word.
         """
         if 'markdown' in mime_type:
-            word_re = self.MARKDOWN_WORD_RE
+            matches = self.MARKDOWN_WORD_RE.finditer(text)
         elif 'html' in mime_type:
-            word_re = self.HTML_WORD_RE
+            matches = self.find_html(self.HTML_WORD_RES, text)
         else:
-            word_re = self.WORD_RE
+            matches = self.WORD_RE.finditer(text)
         lead = text
         words: list[str] = []
         gaps: list[str] = []
         end = 0
-        for match in word_re.finditer(text):
+        for match in matches:
             if words:
                 gaps.append(text[end : match.start()])
             else:
@@ -2550,6 +2577,35 @@ class WdiffDiffer(DifferBase):
         """Join words[start:stop] with the whitespace between them."""
         return ''.join(words[k] + (gaps[k] if k < stop - 1 else '') for k in range(start, stop))
 
+    @classmethod
+    def get_opcodes(cls, a: list[str], b: list[str]) -> Sequence[tuple[str, int, int, int, int]]:
+        """Compare two lists of lines or words, in a time that is limited however long they are.
+
+        Lists too long to compare (see MAX_ITEMS) are compared without the items they have in common at their start
+        and end; if what remains is still too long, it is reported as replaced.
+
+        :param a: The old lines or words.
+        :param b: The new lines or words.
+        :returns: The opcodes, as those of difflib.SequenceMatcher.
+        """
+        if len(a) * len(b) <= cls.MAX_ITEMS**2:
+            return difflib.SequenceMatcher(a=a, b=b).get_opcodes()
+        shortest = min(len(a), len(b))
+        start = next((k for k in range(shortest) if a[k] != b[k]), shortest)
+        end = next((k for k in range(shortest - start) if a[-1 - k] != b[-1 - k]), shortest - start)
+        if not start and not end:
+            logger.info('wdiff: Not comparing %s old and %s new items as they are too many', len(a), len(b))
+            return [('replace', 0, len(a), 0, len(b))]
+        a_end, b_end = len(a) - end, len(b) - end
+        opcodes = [('equal', 0, start, 0, start)] if start else []
+        opcodes.extend(
+            (tag, i1 + start, i2 + start, j1 + start, j2 + start)
+            for tag, i1, i2, j1, j2 in cls.get_opcodes(a[start:a_end], b[start:b_end])
+        )
+        if end:
+            opcodes.append(('equal', a_end, len(a), b_end, len(b)))
+        return opcodes
+
     def semantic_cleanup(
         self, opcodes: Sequence[tuple[str, int, int, int, int]], a: list[str], b: list[str], b_gaps: list[str]
     ) -> list[tuple[str, int, int, int, int]]:
@@ -2560,18 +2616,24 @@ class WdiffDiffer(DifferBase):
         start or end of a line (e.g. the '|' ending a table row) are kept, so that a change does not span lines, and
         HTML markup is never merged, nor counted in the length of a change.
 
-        :param opcodes: The opcodes of a difflib.SequenceMatcher comparing the words a and b.
+        :param opcodes: The opcodes comparing the words a and b; see get_opcodes().
         :param a: The old words.
         :param b: The new words.
         :param b_gaps: The whitespace following each new word.
         :returns: The opcodes.
         """
+        is_html = 'html' in self.state.new_mime_type
 
-        def is_tag(word: str) -> bool:
-            return 'html' in self.state.new_mime_type and bool(self.HTML_TAG_RE.fullmatch(word))
+        def running_count(words: list[str]) -> list[int]:
+            """Count the words that are not tags before each index."""
+            return list(
+                itertools.accumulate((not (is_html and self.HTML_TAG_RES[0].fullmatch(w)) for w in words), initial=0)
+            )
+
+        a_count, b_count = running_count(a), running_count(b)
 
         def length(op: tuple[str, int, int, int, int]) -> int:
-            return max(sum(not is_tag(w) for w in a[op[1] : op[2]]), sum(not is_tag(w) for w in b[op[3] : op[4]]))
+            return max(a_count[op[2]] - a_count[op[1]], b_count[op[4]] - b_count[op[3]])
 
         ops = list(opcodes)
         k = 1
@@ -2582,7 +2644,7 @@ class WdiffDiffer(DifferBase):
                 tag == 'equal'
                 and j1  # an equal run between two changes never starts the text
                 and '\n' not in b_gaps[j1 - 1] + b_gaps[j2 - 1]
-                and not any(is_tag(w) for w in a[i1:i2])
+                and a_count[i2] - a_count[i1] == i2 - i1  # it has no tags
                 and i2 - i1 <= min(length(before), length(after))
             ):
                 ops[k - 1 : k + 2] = [('replace', before[1], after[2], before[3], after[4])]
@@ -2604,7 +2666,7 @@ class WdiffDiffer(DifferBase):
         b_lead, b, b_gaps = self.tokenize(new, self.state.new_mime_type)
         segments = [('=', b_lead if b or not a else a_lead)]
         pending = ''  # the whitespace following the last word of the new text, not yet added
-        opcodes = self.semantic_cleanup(difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes(), a, b, b_gaps)
+        opcodes = self.semantic_cleanup(self.get_opcodes(a, b), a, b, b_gaps)
         for tag, i1, i2, j1, j2 in opcodes:
             if tag in {'delete', 'replace'}:
                 segments.extend((('=', a_gaps[i1 - 1] if i1 else ''), ('-', self.join_words(a, a_gaps, i1, i2))))
@@ -2625,7 +2687,7 @@ class WdiffDiffer(DifferBase):
         old_lines = old.splitlines(keepends=True)
         new_lines = new.splitlines(keepends=True)
         segments: list[tuple[str, str]] = []
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False).get_opcodes():
+        for tag, i1, i2, j1, j2 in self.get_opcodes(old_lines, new_lines):
             if tag == 'equal':
                 segments.append(('=', ''.join(new_lines[j1:j2])))
             else:
@@ -2650,19 +2712,21 @@ class WdiffDiffer(DifferBase):
         is_html = 'html' in mime_type
         escape = (lambda s: s) if is_html or 'markdown' in mime_type else html.escape
 
+        def mark_text(kind: str, text: str) -> str:
+            stripped = text.strip()
+            return text.replace(stripped, f'{html_markers[kind]}{stripped}</span>', 1) if stripped else text
+
         def change_html(kind: str, words: str) -> str:
             if not is_html:
                 return f'{html_markers[kind]}{escape(words)}</span>'
             parts = []
-            for part in self.HTML_TAG_RE.split(words):
-                if self.HTML_TAG_RE.fullmatch(part):
-                    parts.append(part if kind == '+' else '')  # the markup of the new data
-                elif part.strip():
-                    stripped = part.strip()
-                    start = part.index(stripped)
-                    parts.append(f'{part[:start]}{html_markers[kind]}{stripped}</span>{part[start + len(stripped) :]}')
-                else:
-                    parts.append(part)
+            end = 0
+            for tag in self.find_html(self.HTML_TAG_RES, words):
+                parts.append(mark_text(kind, words[end : tag.start()]))
+                if kind == '+':  # the markup of the new data
+                    parts.append(tag[0])
+                end = tag.end()
+            parts.append(mark_text(kind, words[end:]))
             return ''.join(parts)
 
         lines: list[list[tuple[str, str]]] = [[]]

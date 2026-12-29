@@ -61,6 +61,18 @@ Removed
 * The ``ai_google`` differ and the AI summary of the ``image`` differ no longer read the API key from the
   environment variable ``GOOGLE_AI_API_KEY``, deprecated since version 3.31.0; set ``GEMINI_API_KEY`` instead.
 
+Fixed
+`````
+* ``wdiff`` differ: Much faster when a large block of lines changes. Markdown links whose URL has parentheses and
+  linked images are now kept whole.
+
+Security
+````````
+* ``wdiff`` differ: A monitored website could stall a run by serving data made to be slow to compare, such as HTML with
+  many comments that are not closed (GHSA-r48x-85qj-qfrr; versions 3.40.0 and 3.40.1). The time to split data into words
+  now grows linearly with its length, and a block of changed lines with more than about 20,000 words is reported as
+  replaced (see :ref:`wdiff_diff`). Reported by Siwen Jin, Jiahao Zeng, Yanwei Sun and Zifeng Kang.
+
 
 Version 3.40.1
 -------------------
