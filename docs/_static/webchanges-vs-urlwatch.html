@@ -8,7 +8,7 @@
     <title>webchanges vs urlwatch: a comparison</title>
     <meta
       name="description"
-      content="webchanges 3.39 compared with urlwatch 2.29, built from each project's code and reference docs: the four high-value wins for webchanges &mdash; TLS/JA3 fingerprint evasion, AI diff summaries, image change detection and structural JSON/XML diffs &mdash; how it runs your urlwatch files as they are, and a full directive-level reference." />
+      content="webchanges 3.41 compared with urlwatch 2.30, built from each project's code and reference docs: the four high-value wins for webchanges &mdash; TLS/JA3 fingerprint evasion, AI diff summaries, image change detection and structural JSON/XML diffs &mdash; how it runs your urlwatch files as they are, and a full directive-level reference." />
     <meta
       name="keywords"
       content="webchanges, urlwatch, webchanges vs urlwatch, urlwatch alternative, migrate from urlwatch, AI diff summary, Gemini diff, deepdiff, image change detection, JA3, curl_cffi, Playwright, web change monitoring" />
@@ -35,9 +35,9 @@
           {
             "@type": "Article",
             "headline": "webchanges vs urlwatch: a comparison",
-            "description": "webchanges 3.39 compared with urlwatch 2.29, built from each project's code and reference docs.",
+            "description": "webchanges 3.41 compared with urlwatch 2.30, built from each project's code and reference docs.",
             "datePublished": "2026-05-09",
-            "dateModified": "2026-10-26",
+            "dateModified": "2026-12-30",
             "inLanguage": "en"
           },
           {
@@ -481,7 +481,7 @@
 
     <header>
       <div class="kicker">
-        Updated 3 Nov 2026 &middot; webchanges 3.40 vs urlwatch 2.29 &middot; ~4 min read &middot; built from each
+        Updated 30 Dec 2026 &middot; webchanges 3.41 vs urlwatch 2.30 &middot; ~4 min read &middot; built from each
         project's code and reference docs
       </div>
       <h1>webchanges vs urlwatch: a comparison</h1>
@@ -495,7 +495,7 @@
         <strong>Bottom line:</strong> Pick <strong>webchanges</strong> if you need any of
         <strong>TLS/JA3 fingerprint evasion</strong> for sites with bot walls, <strong>AI-summarized diffs</strong> of
         long documents, <strong>image change detection</strong>, or <strong>structural JSON/XML diffs</strong> without
-        false alarms &mdash; or simply a tool that is actively developed. Switching takes one command and leaves your
+        false alarms &mdash; or simply a tool with frequent releases. Switching takes one command and leaves your
         urlwatch setup untouched.
       </div>
     </header>
@@ -516,24 +516,24 @@
       <h2 id="activity-h">Release activity in the last 12 months</h2>
       <aside class="activity" aria-labelledby="activity-h">
         <div class="stat">
-          <div class="num">10</div>
+          <div class="num">12</div>
           <div class="lbl">
             <strong>webchanges releases</strong>
-            <span class="sub">in the last 12 months &middot; latest <code>v3.39.0</code> (26 Oct 2026)</span>
+            <span class="sub">in the last 12 months &middot; latest <code>v3.40.1</code> (23 Nov 2026)</span>
           </div>
         </div>
         <div class="stat dim">
-          <div class="num">0</div>
+          <div class="num">1</div>
           <div class="lbl">
-            <strong>urlwatch releases</strong>
-            <span class="sub">in the last 12 months &middot; latest <code>2.29</code> (28 Oct 2024)</span>
+            <strong>urlwatch release</strong>
+            <span class="sub">in the last 12 months &middot; latest <code>2.30</code> (16 Dec 2026)</span>
           </div>
         </div>
       </aside>
       <p class="activity-cap">
         Source: GitHub releases of
         <a href="https://github.com/mborsetti/webchanges/releases" rel="noopener">mborsetti/webchanges</a> and tags of
-        <a href="https://github.com/thp/urlwatch/tags" rel="noopener">thp/urlwatch</a>, as of 26 Oct 2026.
+        <a href="https://github.com/thp/urlwatch/tags" rel="noopener">thp/urlwatch</a>, as of 30 Dec 2026.
       </p>
 
       <section id="wins" aria-labelledby="wins-h">
@@ -699,11 +699,16 @@ differ:
               <li>
                 <code>filter</code>, <code>diff_filter</code>, <code>diff_tool</code>, <code>http_proxy</code>,
                 <code>https_proxy</code>, <code>json</code>, <code>kind: shell</code>,
-                <code>treat_new_as_changed</code>, and <code>stderr</code> with all four values
+                <code>treat_new_as_changed</code> (which urlwatch 2.30 removed), and <code>stderr</code> with all four
+                values
               </li>
               <li>
                 Filters <code>grep</code>, <code>grepi</code>, and <code>html2text</code> methods
                 <code>pyhtml2text</code>, <code>re</code> and <code>lynx</code> (which uses the default method)
+              </li>
+              <li>
+                The configuration file, also as created by urlwatch 2.30, including <code>report_new</code> and
+                <code>unified-unescaped</code>
               </li>
               <li>Reporters <code>slack</code>, <code>mattermost</code> and <code>shell</code></li>
               <li>
@@ -734,6 +739,9 @@ differ:
                 <code>method: strip_tags</code> to keep urlwatch's output.
               </li>
               <li>Only the latest 4 snapshots of each job are kept; set <code>max_snapshots: 0</code> to keep all.</li>
+              <li>
+                Reports include the content of new jobs, unless <code>report_new</code> is false (urlwatch's default).
+              </li>
               <li>Telegram reports are sent in Markdown, so <code>monospace</code> has no effect.</li>
             </ul>
           </article>
@@ -748,7 +756,7 @@ differ:
 
       <section id="reference" aria-labelledby="reference-h">
         <h2 id="reference-h">Full reference comparison</h2>
-        <p class="ref-banner">Source: each project's code and reference docs (webchanges 3.40, urlwatch 2.29).</p>
+        <p class="ref-banner">Source: each project's code and reference docs (webchanges 3.41, urlwatch 2.30).</p>
 
         <h3 id="jobs">Jobs &amp; universal directives</h3>
         <table aria-label="Universal directives">
@@ -764,8 +772,8 @@ differ:
             <tr>
               <td>
                 <code>name</code>, <code>enabled</code>, <code>kind</code>, <code>user_visible_url</code>,
-                <code>compared_versions</code>, <code>max_tries</code>, <code>tags</code>,
-                <code>treat_new_as_changed</code>, <code>stderr</code> (command jobs)
+                <code>compared_versions</code>, <code>max_tries</code>, <code>tags</code>, <code>stderr</code> (command
+                jobs)
               </td>
               <td class="center yes">&check;</td>
               <td class="center yes">&check;</td>
@@ -785,6 +793,15 @@ differ:
               <td class="center yes">&check;</td>
               <td class="center no">&times;</td>
               <td>urlwatch only has <code>diff_tool</code> (an external command).</td>
+            </tr>
+            <tr>
+              <td><code>treat_new_as_changed</code></td>
+              <td class="center yes">&check;</td>
+              <td class="center no">&times;</td>
+              <td>
+                Report a new job as changed. urlwatch 2.30 replaced it with the <code>report_new</code> configuration
+                setting, which webchanges also has.
+              </td>
             </tr>
             <tr>
               <td><code>additions_only</code>, <code>deletions_only</code></td>
@@ -905,7 +922,7 @@ differ:
         <h3 id="browser">Browser jobs (Playwright)</h3>
         <p>
           Both projects drive the browser with Playwright. urlwatch launches Playwright's bundled Chromium, Firefox or
-          WebKit with a handful of directives; webchanges uses an installed Chrome or Edge (any release channel),
+          WebKit, or the executable you give it, with a handful of directives; webchanges uses an installed Chrome or Edge (any release channel),
           Firefox or WebKit, and exposes far more of Playwright.
         </p>
         <div class="twocol">
@@ -943,7 +960,7 @@ differ:
             <ul class="tight">
               <li>
                 <code>navigate</code>, <code>wait_until</code>, <code>wait_for</code>, <code>useragent</code>,
-                <code>browser</code>, <code>ignore_http_error_codes</code>
+                <code>browser</code>, <code>executable_path</code>, <code>ignore_http_error_codes</code>
               </li>
             </ul>
             <p class="meta">
@@ -1069,10 +1086,11 @@ differ:
             <tr>
               <td><code>xmpp</code></td>
               <td class="center yes">&check;</td>
-              <td class="center no">does not install</td>
+              <td class="center partial">deprecated</td>
               <td>
-                webchanges uses the maintained <code>slixmpp</code>. urlwatch's needs <code>aioxmpp</code>, abandoned
-                since its last release in February 2023, which does not install on Python 3.13 or later.
+                webchanges uses the maintained <code>slixmpp</code>. urlwatch's, deprecated in 2.30, needs
+                <code>aioxmpp</code>, abandoned since its last release in February 2023, which does not install on
+                Python 3.13 or later.
               </td>
             </tr>
             <tr>
@@ -1384,8 +1402,8 @@ differ:
             >
           </li>
           <li>
-            <a href="https://github.com/thp/urlwatch/tree/2.29/lib/urlwatch" rel="noopener"
-              >urlwatch 2.29 &mdash; source code</a
+            <a href="https://github.com/thp/urlwatch/tree/2.30/lib/urlwatch" rel="noopener"
+              >urlwatch 2.30 &mdash; source code</a
             >
           </li>
         </ul>
@@ -1394,7 +1412,7 @@ differ:
 
     <footer>
       <p class="meta">
-        Compiled 26 Oct 2026 from the code and documentation of webchanges 3.39 and urlwatch 2.29. Check the current
+        Compiled 30 Dec 2026 from the code and documentation of webchanges 3.41 and urlwatch 2.30. Check the current
         release notes before migrating production setups.
       </p>
     </footer>

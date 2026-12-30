@@ -396,7 +396,8 @@ data_as_json
 Specified that the data in ``data`` is to be sent in `JSON <https://en.wikipedia.org/wiki/JSON>`__ format (true/false).
 Defaults to false.
 
-If true, the ``data`` will be serialized into JSON before being sent, and if no `Content-type
+If true, the ``data`` will be serialized into JSON before being sent (unless it is text, which is sent as it is and
+therefore has to be JSON already), and if no `Content-type
 <https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type>`__ ``header`` is specified, such header is
 set to ``application/json``.
 

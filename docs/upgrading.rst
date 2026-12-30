@@ -105,7 +105,7 @@ release since February 2023, its maintainer has announced that there will be non
 
 Switching from urlwatch
 -----------------------
-1. Confirm that the latest release of :program:`urlwatch` (2.29) runs your jobs without errors.
+1. Confirm that the latest release of :program:`urlwatch` (2.30) runs your jobs without errors.
    :program:`webchanges` reads the same files, so fix any error there first.
 
 2. Install :program:`webchanges`. If any of your jobs uses a browser (it has a ``navigate`` directive), install the
@@ -153,7 +153,7 @@ If you encounter a problem or have a suggestion, open an issue on `GitHub
 
 What you may need to change
 ---------------------------
-This section lists every difference, relative to :program:`urlwatch` 2.29, that can require you to edit your files or
+This section lists every difference, relative to :program:`urlwatch` 2.30, that can require you to edit your files or
 change how you run the program.
 
 Changes that stop a job or the run
@@ -255,6 +255,9 @@ None of these need an edit, but they change what you see:
 * Reports include the content of new jobs. To leave it out, as :program:`urlwatch` does by default, set ``report_new``
   to false for each type of :ref:`report <reports>`. The configuration file created by :program:`urlwatch` 2.30 has it
   set to false.
+* A job with ``json: true`` whose ``data`` is text sends it as it is, so it has to be JSON already, while
+  :program:`urlwatch` puts it in quotes. To send a JSON string, include its quotes: ``data: '"text"'``. Dictionaries and
+  lists are sent as JSON by both.
 * The ``telegram`` reporter's ``monospace`` sub-directive has no effect, as reports are sent in Markdown.
 * TLS certificates are verified against the operating system's certificate store (OpenSSL's on Linux) instead of
   ``certifi``'s. If a job fails with a certificate error, point ``SSL_CERT_FILE`` at the certificates to trust.

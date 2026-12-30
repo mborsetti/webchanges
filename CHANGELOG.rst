@@ -66,8 +66,8 @@ Added
   every browser job; a job's ``executable_path`` takes precedence over it. A leading ``~`` in either is now expanded
   to the home directory.
 * Reports: The new sub-directive ``report_new`` of the ``text``, ``html`` and ``markdown`` :ref:`reports <reports>`,
-  when set to false, leaves out the content of new jobs. It is compatible with :program:`urlwatch` 2.30.
-* Jobs: The directive ``comment``, coming in the version of :program:`urlwatch` after 2.30, is accepted as :ref:`note`.
+  when set to false, leaves out the content of new jobs.
+* Jobs: The directive ``comment`` is accepted as :ref:`note`, for backward compatibility.
 
 Changed
 ```````
@@ -91,9 +91,9 @@ Fixed
 * ``wdiff`` differ: Much faster when a large block of lines changes. Markdown links whose URL has parentheses and
   linked images are now kept whole.
 * ``unified`` differ: Links in HTML data are no longer garbled in HTML reports.
-* Upgrading from :program:`urlwatch`: The configuration file that it creates, with all of its directives, is no longer
-  rejected (tested with versions 2.28 to 2.30), nor is ``diff: unified-unescaped``. The old names of directives, such as
-  ``filter``, are now accepted also in ``job_defaults``. See :ref:`upgrading_changes`.
+* Legacy configuration files with all of their default settings are no longer rejected, nor is
+  ``diff: unified-unescaped``. The old names of directives, such as ``filter``, are now accepted also in
+  ``job_defaults``. See :ref:`upgrading_changes`.
 * Jobs with both of the deprecated ``http_proxy`` and ``https_proxy`` directives now use the one matching the scheme of
   the URL, instead of always ``https_proxy`` (see :ref:`proxy`).
 * A :ref:`proxy` that is empty is now the same as one that is not set, instead of making the job fail.
