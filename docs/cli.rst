@@ -357,7 +357,7 @@ database is **not** written to (read-only), so this is safe to use to preview wh
 .. versionchanged:: 3.9
    Can be used in combination with ``--test-differ`` to redirect the output of the diff to a reporter.
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.36
    When combined with a positional joblist, ``--test-reporter`` runs those jobs (read-only; no snapshots saved)
    and routes the report to the named reporter only, overriding the reporters enabled in the configuration.
 

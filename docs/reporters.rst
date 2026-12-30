@@ -1025,7 +1025,7 @@ scheduler), so you can save the password in the ``insecure_password`` directive 
 As the name says, storing the password as plaintext in the configuration is insecure and bad practice, yet for an
 account that only sends these reports this might be a low-risk way.
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.40
    Uses the maintained `slixmpp <https://pypi.org/project/slixmpp/>`__ library instead of the abandoned ``aioxmpp``,
    which no longer installs; the configuration and the password stored in the keyring are unchanged.
 

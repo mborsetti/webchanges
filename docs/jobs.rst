@@ -802,7 +802,7 @@ Example:
 
 .. versionadded:: 3.35
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.40
    The impersonated browser's ``User-Agent`` is sent instead of :program:`webchanges`' own.
 
 
@@ -1756,7 +1756,7 @@ Set it to false to show each row as a line of text, as in earlier versions (see 
      - html2text:
    markdown_tables: false
 
-.. versionadded:: NEXT
+.. versionadded:: 3.40
 
 
 .. _max_tries:
