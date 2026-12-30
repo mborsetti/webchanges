@@ -205,6 +205,8 @@ deprecation warning), including in ``job_defaults`` unless listed above, so you 
      - ``proxy``
    * - ``json: true``
      - ``data_as_json`` (see :ref:`data_as_json`)
+   * - ``comment``
+     - ``note``, which can be in Markdown (see :ref:`note`)
    * - ``kind: shell``
      - ``kind: command``
    * - ``stderr: urlwatch`` (``command`` jobs)

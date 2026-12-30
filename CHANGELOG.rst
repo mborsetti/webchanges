@@ -67,6 +67,7 @@ Added
   to the home directory.
 * Reports: The new sub-directive ``report_new`` of the ``text``, ``html`` and ``markdown`` :ref:`reports <reports>`,
   when set to false, leaves out the content of new jobs. It is compatible with :program:`urlwatch` 2.30.
+* Jobs: The directive ``comment``, coming in the version of :program:`urlwatch` after 2.30, is accepted as :ref:`note`.
 
 Changed
 ```````
@@ -93,6 +94,8 @@ Fixed
 * Upgrading from :program:`urlwatch`: The configuration file that it creates, with all of its directives, is no longer
   rejected (tested with versions 2.28 to 2.30), nor is ``diff: unified-unescaped``. The old names of directives, such as
   ``filter``, are now accepted also in ``job_defaults``. See :ref:`upgrading_changes`.
+* Markdown reports (e.g. the ``telegram`` reporter): The :ref:`note` of a job is now shown under its header, as in the
+  other reports.
 
 Security
 ````````

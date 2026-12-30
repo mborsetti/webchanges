@@ -1826,6 +1826,9 @@ If the string is in Markdown, it will be converted to HTML by an HTML report.
 .. versionchanged:: 3.30
    Accepts Markdown strings.
 
+.. versionchanged:: NEXT
+   Shown also in Markdown reports that are not ``minimal``.
+
 
 .. _suppress_error_ended:
 

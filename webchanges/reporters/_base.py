@@ -1005,6 +1005,8 @@ class MarkdownReporter(ReporterBase):
 
         summary_part.append(pretty_summary)
 
+        if job_state.job.note:
+            content = f'{job_state.job.note}\n\n{content}' if content else job_state.job.note
         if content is not None:
             details_part.append((f'### {summary}', content))
 

@@ -1503,6 +1503,7 @@ def test_deprecated_filter_directive_in_job() -> None:
         ('https_proxy', 'proxy', 'https://proxy'),
         ('http_proxy', 'proxy', 'http://proxy'),
         ('json', 'data_as_json', True),
+        ('comment', 'note', 'a note'),
     ],
 )
 def test_from_dict_accepts_deprecated_directives(old: str, new: str, value: str | bool) -> None:

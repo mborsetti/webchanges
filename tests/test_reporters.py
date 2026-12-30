@@ -616,6 +616,29 @@ def test_report_new(kind: str, report_new: bool, monkeypatch: pytest.MonkeyPatch
     assert 'content of the second' in out
 
 
+@pytest.mark.parametrize('report_new', [True, False])
+@pytest.mark.parametrize('kind', ['html', 'markdown', 'text'])
+def test_note(kind: str, report_new: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The note of a job follows its header, whether or not the content is reported."""
+    test_report = Report(UrlwatchTest())  # ty:ignore[invalid-argument-type]
+    test_report.job_states = []
+    config = cast('dict[str, Any]', test_report.config['report'])[kind]
+    monkeypatch.setitem(config, 'report_new', report_new)
+    job = JobBase.unserialize({'url': 'https://example.com/', 'name': 'a job', 'note': 'the note'})
+    job_state = JobState(None, job)  # ty:ignore[invalid-argument-type]
+    job_state.new_data = 'the content'
+    job_state.new_mime_type = 'text/plain'
+    test_report.new(job_state)
+    reporter = ReporterBase.__subclasses__[kind](
+        test_report, config, test_report.job_states, 1.0, [], test_report.config['differ_defaults']
+    )
+    out = '\n'.join(reporter.submit())
+    assert out.count('the note') == 1
+    assert out.rindex('a job') < out.index('the note')
+    if report_new:
+        assert out.index('the note') < out.index('the content')
+
+
 def test_markdown_reporter_code_span_diff_headers() -> None:
     """The header and range lines of a unified diff become code spans, closed before the line break."""
     from webchanges.reporters import MarkdownReporter

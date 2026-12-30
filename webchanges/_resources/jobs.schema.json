@@ -23,6 +23,12 @@
       "type": "string",
       "description": "A note or description for the job."
     },
+    "comment": {
+      "type": "string",
+      "description": "Deprecated: use 'note' instead.",
+      "deprecated": true,
+      "deprecationMessage": "Use 'note' instead of 'comment'."
+    },
     "user_visible_url": {
       "type": "string",
       "description": "The URL or text to display in reports instead of the actual checked URL."

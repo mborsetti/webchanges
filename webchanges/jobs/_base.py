@@ -101,6 +101,7 @@ DEPRECATED_DIRECTIVES: dict[str, str] = {
     'https_proxy': 'proxy',
     'http_proxy': 'proxy',
     'json': 'data_as_json',
+    'comment': 'note',
 }
 
 
