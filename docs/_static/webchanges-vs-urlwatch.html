@@ -348,6 +348,49 @@
         color: var(--warn);
         font-weight: 700;
       }
+      /* Phones: each row is stacked, with webchanges and urlwatch side by side */
+      @media (max-width: 760px) {
+        table,
+        tbody {
+          display: block;
+        }
+        thead {
+          position: absolute;
+          left: -9999px;
+        }
+        tr {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 6px 12px;
+          padding: 12px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        td {
+          grid-column: 1 / -1;
+          padding: 0;
+          border: 0;
+          overflow-wrap: break-word;
+        }
+        td.center {
+          grid-column: auto;
+          text-align: left;
+          white-space: normal;
+        }
+        td.center::before {
+          content: 'webchanges ';
+          color: var(--muted);
+          font-weight: 400;
+        }
+        td.center ~ td.center::before {
+          content: 'urlwatch ';
+        }
+      }
+      /* Names are not split between lines, where the longest one fits */
+      @media (min-width: 390px) and (max-width: 760px) {
+        :not(pre) > code {
+          white-space: nowrap;
+        }
+      }
       ul.tight {
         margin: 0.3rem 0 0.6rem 1.1rem;
         padding: 0;
