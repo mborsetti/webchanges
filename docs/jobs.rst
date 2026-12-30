@@ -584,7 +584,7 @@ unless the ``data`` directive, below, is set when it defaults to ``POST``.
 
 proxy
 ^^^^^
-Proxy server to use for HTTP requests (a string). If unspecified or null/false, the system environment variable
+Proxy server to use for HTTP requests (a string). If unspecified, empty or null, the system environment variable
 ``HTTPS_PROXY`` or ``HTTP_PROXY`` (based on the url's scheme), if defined, will be used. Can be one of ``https://``,
 ``http://`` or ``socks5://`` protocols.
 
@@ -595,6 +595,10 @@ E.g. ``https://username:password@proxy.com:8080``.
 
 .. versionchanged:: 3.28
    Replaces two separate directives, ``http_proxy`` and ``https_proxy``, which are still recognized.
+
+.. versionchanged:: NEXT
+   If both ``http_proxy`` and ``https_proxy`` are set, the one matching the url's scheme is used, instead of always
+   ``https_proxy``.
 
 
 .. _no_conditional_request:

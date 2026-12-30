@@ -94,6 +94,9 @@ Fixed
 * Upgrading from :program:`urlwatch`: The configuration file that it creates, with all of its directives, is no longer
   rejected (tested with versions 2.28 to 2.30), nor is ``diff: unified-unescaped``. The old names of directives, such as
   ``filter``, are now accepted also in ``job_defaults``. See :ref:`upgrading_changes`.
+* Jobs with both of the deprecated ``http_proxy`` and ``https_proxy`` directives now use the one matching the scheme of
+  the URL, instead of always ``https_proxy`` (see :ref:`proxy`).
+* A :ref:`proxy` that is empty is now the same as one that is not set, instead of making the job fail.
 * Markdown reports (e.g. the ``telegram`` reporter): The :ref:`note` of a job is now shown under its header, as in the
   other reports.
 

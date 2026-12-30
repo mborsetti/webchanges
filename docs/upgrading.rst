@@ -202,7 +202,8 @@ deprecation warning), including in ``job_defaults`` unless listed above, so you 
    * - ``diff_tool: <command>``
      - ``differ:`` with ``name: command`` and ``command: <command>`` (see :ref:`differ`)
    * - ``http_proxy``, ``https_proxy``
-     - ``proxy``
+     - ``proxy``, used for any URL. If both old names are set, the one matching the URL's scheme is used; if only one
+       is, it is used for any URL
    * - ``json: true``
      - ``data_as_json`` (see :ref:`data_as_json`)
    * - ``comment``

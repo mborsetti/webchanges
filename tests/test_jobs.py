@@ -1458,10 +1458,39 @@ def test_replace_deprecated_directives(old: str, new: str) -> None:
     assert directives == {'url': 'https://www.example.com', new: 'value'}
 
 
-def test_replace_deprecated_directives_https_proxy_wins_over_http_proxy() -> None:
-    directives = {'url': 'https://www.example.com', 'http_proxy': 'http://proxy', 'https_proxy': 'https://proxy'}
-    replace_deprecated_directives(directives)
-    assert directives == {'url': 'https://www.example.com', 'proxy': 'https://proxy'}
+@pytest.mark.parametrize(
+    ('url', 'expected'),
+    [
+        ('http://www.example.com', 'http://for-http'),
+        ('HTTP://www.example.com', 'http://for-http'),
+        ('view-source:http://www.example.com', 'http://for-http'),
+        ('https://www.example.com', 'http://for-https'),
+    ],
+)
+@pytest.mark.parametrize('section', [None, 'url_jobs', 'all_jobs'])
+def test_http_proxy_and_https_proxy(section: str | None, url: str, expected: str) -> None:
+    """If both are set, in the job or in job_defaults, the one for the scheme of the URL is used."""
+    proxies = {'http_proxy': 'http://for-http', 'https_proxy': 'http://for-https'}
+    if section is None:
+        job = JobBase.unserialize({'url': url, **proxies})
+    else:
+        config = cast('_Config', {'job_defaults': {section: proxies}})
+        JobBase.validate_job_defaults(config['job_defaults'])
+        job = JobBase.unserialize({'url': url}).with_defaults(config)
+        own = JobBase.unserialize({'url': url, 'proxy': 'http://own'}).with_defaults(config)
+        assert own.proxy == 'http://own'
+    assert job.proxy == expected
+
+
+@pytest.mark.parametrize('scheme', ['http', 'https'])
+@pytest.mark.parametrize('proxy', [None, ''])
+def test_get_proxy_not_set(proxy: str | None, scheme: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a proxy, the environment variable for the scheme of the URL is used, if there is one."""
+    job = JobBase.unserialize({'url': f'{scheme}://www.example.com', 'proxy': proxy})
+    monkeypatch.delenv(f'{scheme.upper()}_PROXY', raising=False)
+    assert job.get_proxy() is None
+    monkeypatch.setenv(f'{scheme.upper()}_PROXY', 'http://from-environment')
+    assert job.get_proxy() == 'http://from-environment'
 
 
 def test_replace_deprecated_directives_leaves_current_ones_alone() -> None:

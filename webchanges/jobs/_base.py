@@ -93,8 +93,7 @@ if httpx2 is not None and logger.getEffectiveLevel() == logging.DEBUG:
     logging.getLogger('httpcore2').setLevel(logging.INFO)
     logging.getLogger('httpcore').setLevel(logging.INFO)
 
-# Deprecated job directives and the directive replacing each one. Insertion order matters: 'https_proxy' is
-# processed before 'http_proxy' so that, when both are present, 'https_proxy' wins (see below).
+# Deprecated job directives and the directive replacing each one.
 DEPRECATED_DIRECTIVES: dict[str, str] = {
     'filter': 'filters',
     'diff_filter': 'diff_filters',
@@ -105,16 +104,20 @@ DEPRECATED_DIRECTIVES: dict[str, str] = {
 }
 
 
-def replace_deprecated_directives(directives: dict[str, Any], where: str = '', warn: bool = True) -> None:
+def replace_deprecated_directives(
+    directives: dict[str, Any], where: str = '', warn: bool = True, url: str = ''
+) -> None:
     """Renames any deprecated job directive to the directive replacing it, modifying the dict in place.
 
     :param directives: The job's directives (e.g. as read from the YAML jobs file), or those of a job_defaults section.
     :param where: Where the directives are, for the warning; the job if blank.
     :param warn: Whether to log a warning for each directive renamed.
+    :param url: The URL of the job, if it is not in the directives.
     """
-    if 'https_proxy' in directives:
-        # Both legacy directives map onto 'proxy', which is scheme-agnostic; 'https_proxy' takes precedence.
-        directives.pop('http_proxy', None)
+    if 'http_proxy' in directives and 'https_proxy' in directives:
+        # Each is for the URLs with its scheme, while 'proxy', which replaces both, is for any URL.
+        url = str(directives.get('url') or url).removeprefix('view-source:').lower()
+        directives.pop('https_proxy' if url.startswith('http://') else 'http_proxy')
 
     for old, new in DEPRECATED_DIRECTIVES.items():
         if old in directives:
@@ -667,7 +670,8 @@ class JobBase(metaclass=TrackSubClasses):
         if isinstance(defaults, dict):
             if not DEPRECATED_DIRECTIVES.keys().isdisjoint(defaults):
                 defaults = dict(defaults)
-                replace_deprecated_directives(defaults, warn=False)  # warned about by validate_job_defaults()
+                # validate_job_defaults() has already warned about them
+                replace_deprecated_directives(defaults, warn=False, url=self.url)
             for key, value in defaults.items():
                 if key in self.__optional__:
                     attribute = getattr(self, key, None)
@@ -829,7 +833,7 @@ class JobBase(metaclass=TrackSubClasses):
             raise ValueError(
                 f'Job {self.index_number}: URL should start with https:// or http:// (check for typos): {self.url}'
             )
-        proxy = self.proxy
+        proxy = self.proxy or None  # empty is the same as not set
         if proxy is None:
             if os.getenv((scheme + '_proxy').upper()):
                 proxy = os.getenv((scheme + '_proxy').upper())
