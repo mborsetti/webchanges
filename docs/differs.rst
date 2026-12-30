@@ -901,7 +901,7 @@ When unchanged lines are skipped, they are reported using ``@@``. For example, `
    Compares lines first, ignores changes of whitespace only, splits punctuation and Han and kana characters into words
    of their own, reports rewritten phrases as one change, and keeps the HTML report of HTML data valid.
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.41
    Reports very large blocks of changed lines as replaced.
 
 Example

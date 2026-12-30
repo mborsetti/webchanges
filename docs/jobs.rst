@@ -597,7 +597,7 @@ E.g. ``https://username:password@proxy.com:8080``.
 .. versionchanged:: 3.28
    Replaces two separate directives, ``http_proxy`` and ``https_proxy``, which are still recognized.
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.41
    If both ``http_proxy`` and ``https_proxy`` are set, the one matching the url's scheme is used, instead of always
    ``https_proxy``.
 
@@ -987,10 +987,10 @@ browser instance (boolean or string).
 
 Accepted values:
 
-* ``true`` — Attach to the Google Chrome you have open. Turn on remote debugging once at
-  ``chrome://inspect/#remote-debugging``. :program:`webchanges` reads the current port from the ``DevToolsActivePort``
-  file that Chrome writes to its default user data directory; if it cannot, the job fails with an error that names the
-  file.
+* ``true`` — Attach to the Google Chrome you have open, whatever port it uses. Turn on remote debugging once at
+  ``chrome://inspect/#remote-debugging``. If Chrome is not open, or remote debugging is off, the job fails with an
+  error; no browser is started. (The port is read from the ``DevToolsActivePort`` file that Chrome writes to its
+  default user data directory.)
 * A WebSocket URL string (e.g. ``ws://127.0.0.1:9222``) — Attach to a specific CDP endpoint.
 
 Use this to reuse a browser you've launched yourself (with ``--remote-debugging-port``), to attach to a remote
@@ -1706,7 +1706,7 @@ The directive can be set for all jobs, or for all jobs of a kind, with ``job_def
 
 .. versionadded:: 3.38
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.41
    Only ``middle-word-em`` and ``smarty-pants`` are supported; the other options were specific to the ``markdown2``
    library, which is no longer used, and are ignored with a warning.
 
@@ -1831,7 +1831,7 @@ If the string is in Markdown, it will be converted to HTML by an HTML report.
 .. versionchanged:: 3.30
    Accepts Markdown strings.
 
-.. versionchanged:: NEXT
+.. versionchanged:: 3.41
    Shown also in Markdown reports that are not ``minimal``.
 
 

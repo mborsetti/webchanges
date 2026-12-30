@@ -36,7 +36,7 @@ Optional sub-directives
   false, the report only says that they are new.
 * ``separate``: Send a separate report for each job instead of a single combined report (true/false); defaults to false.
 
-.. versionadded:: NEXT
+.. versionadded:: 3.41
    The sub-directive ``report_new``.
 
 
@@ -93,7 +93,7 @@ Optional sub-directives
 .. versionchanged:: 3.21
    Deprecated the sub-directive ``diff``.
 
-.. versionadded:: NEXT
+.. versionadded:: 3.41
    The sub-directive ``report_new``.
 
 
@@ -114,5 +114,5 @@ Optional sub-directives
   false, the report only says that they are new.
 * ``separate``: Send a separate report for each job instead of a single combined report (true/false); defaults to false.
 
-.. versionadded:: NEXT
+.. versionadded:: 3.41
    The sub-directive ``report_new``.

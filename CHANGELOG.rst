@@ -36,7 +36,7 @@ can check out the `wish list <https://github.com/mborsetti/webchanges/blob/main/
    Internals, for changes that don't affect users. [triggers a minor patch]
 
 
-Version NEXT
+Version 3.41.0rc0
 -------------------
 Unreleased
 
@@ -50,18 +50,19 @@ Unreleased
 ```````````````
 * HTML reports: Markdown data can look slightly different, as it is now converted following the `CommonMark
   <https://commonmark.org/>`__ standard. For example, ``#text`` without a space is no longer a heading, and some
-  emphasis markers next to punctuation (e.g. in ``_int_ _|__None_``) are paired differently. Only the report changes, not
-  the data that is saved and compared, so this does not trigger notifications by itself.
+  emphasis markers next to punctuation (e.g. in ``_int_ _|__None_``) are paired differently. Only the report changes,
+  not the data that is saved and compared, so this does not trigger notifications by itself.
 * HTML reports: HTML tags in data that is neither HTML nor Markdown (e.g. plain text, JSON or the output of a command)
-  are now always shown as text; the ``unified`` and ``deepdiff`` differs, and new data of jobs with ``monospace: true``,
-  applied them instead. If a command outputs HTML that you want to see as such, set :ref:`is_markdown` to true.
+  are now always shown as text. Before, the ``unified`` and ``deepdiff`` differs, and the report of a new job with
+  ``monospace: true``, rendered them. If a command outputs HTML that you want to see as such, set :ref:`is_markdown` to
+  true.
 * HTML reports: Scripts, frames, plugins and forms in the data no longer work (see Security below).
 
 Added
 `````
 * Browser jobs: The new :ref:`executable_path` directive launches the browser executable at the given path instead of
-  the one selected by ``use_browser``, for example a Chromium installed with the operating system. It also runs, for
-  backward compatibility, the legacy jobs that use it.
+  the one selected by ``use_browser``, for example a Chromium installed with the operating system. Legacy jobs that
+  have it also work, for backward compatibility.
 * Browser jobs: Documented the ``WEBCHANGES_BROWSER_PATH`` environment variable, which sets the browser executable for
   every browser job; a job's ``executable_path`` takes precedence over it. A leading ``~`` in either is now expanded
   to the home directory.
@@ -71,10 +72,10 @@ Added
 
 Changed
 ```````
-* Browser jobs: ``connect_over_cdp: true`` attaches to the Google Chrome you have open, reading its current port from
-  the ``DevToolsActivePort`` file that Chrome writes once you turn on remote debugging at
-  ``chrome://inspect/#remote-debugging``. It no longer uses the fixed port 58489; to attach to a browser listening
-  there, set the directive to ``ws://127.0.0.1:58489/devtools/browser``. See :ref:`connect_over_cdp`.
+* Browser jobs: ``connect_over_cdp: true`` now attaches to the Google Chrome you have open, whatever port it uses, if
+  you have turned on remote debugging in it at ``chrome://inspect/#remote-debugging``. If Chrome is not open, or remote
+  debugging is off, the job fails with an error; no browser is started. Before, it attached to a browser on port 58489:
+  to still do that, set the directive to ``ws://127.0.0.1:58489/devtools/browser``. See :ref:`connect_over_cdp`.
 * Reports: Markdown is now converted to HTML with `markdown-it-py
   <https://github.com/executablebooks/markdown-it-py>`__ instead of ``markdown2``. ``markdown2`` can take minutes on a
   line made to be slow to convert (see Security below) and has no released fix; ``markdown-it-py`` takes a time that is
@@ -84,7 +85,8 @@ Changed
 Removed
 ```````
 * The ``ai_google`` differ and the AI summary of the ``image`` differ no longer read the API key from the
-  environment variable ``GOOGLE_AI_API_KEY``, deprecated since version 3.31.0; set ``GEMINI_API_KEY`` instead.
+  environment variable ``GOOGLE_AI_API_KEY``, deprecated since version 3.31.0 (30 July 2025, 17 months ago); set
+  ``GEMINI_API_KEY`` instead.
 
 Fixed
 `````
@@ -97,6 +99,7 @@ Fixed
 * Jobs with both of the deprecated ``http_proxy`` and ``https_proxy`` directives now use the one matching the scheme of
   the URL, instead of always ``https_proxy`` (see :ref:`proxy`).
 * A :ref:`proxy` that is empty is now the same as one that is not set, instead of making the job fail.
+* Browser jobs: ``connect_over_cdp`` no longer fails with versions of Playwright older than 1.58.
 * Markdown reports (e.g. the ``telegram`` reporter): The :ref:`note` of a job is now shown under its header, as in the
   other reports.
 
@@ -107,16 +110,23 @@ Security
   Reports now have a `Content Security Policy <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP>`__ that
   stops scripts, frames, plugins and forms, ``<meta>`` tags in the data are shown as text, and data that isn't HTML is
   always escaped. In reStructuredText data, the directives that include files or raw HTML are ignored. See :ref:`html`.
-* HTML reports, ``unified`` differ: A monitored website could stall a run by serving text with a very long line of
-  words joined by hyphens, due to the time taken to look for links in it. This time is now linear with its length.
 * HTML reports, with any differ: A monitored website could stall a run by serving a page whose Markdown (e.g. from the
   ``html2text`` filter) has a line with many links or brackets that are not closed, due to the time the ``markdown2``
   library takes to convert it (its `issue 750 <https://github.com/trentm/python-markdown2/issues/750>`__). The library
   has been replaced.
+* HTML reports, ``unified`` differ: A monitored website could stall a run by serving text with a very long line of
+  words joined by hyphens, due to the time taken to look for links in it. This time is now linear with its length.
 * ``wdiff`` differ: A monitored website could stall a run by serving data made to be slow to compare, such as HTML with
   many comments that are not closed (GHSA-r48x-85qj-qfrr; versions 3.40.0 and 3.40.1). The time to split data into words
   now grows linearly with its length, and a block of changed lines with more than about 20,000 words is reported as
   replaced (see :ref:`wdiff_diff`). Reported by Siwen Jin, Jiahao Zeng, Yanwei Sun and Zifeng Kang.
+
+Internals
+`````````
+* Updated the vendored fallback copies of ``typeguard`` from v4.6.1 to v4.8.0 (checks the contents of more types, such
+  as ``Counter`` and ``ValuesView``, and type aliases with parameters), of ``httpx2``'s ``Headers`` class from v2.16.2
+  to v2.18.4 (the error for a value that cannot be encoded names its header) and of ``packaging``'s ``Version`` class
+  from v26.3 to v26.4 (no change in what webchanges uses).
 
 
 Version 3.40.1
