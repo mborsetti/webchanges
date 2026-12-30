@@ -89,6 +89,7 @@
         --soft: #f5f7fa;
         --line: #e5e7eb;
         --accent: #0a66c2;
+        --on-accent: #ffffff;
         --good: #0a8a3a;
         --bad: #b00020;
         --warn: #a36500;
@@ -105,6 +106,10 @@
           --soft: #171a20;
           --line: #262a31;
           --accent: #5aa9ff;
+          --on-accent: #0f1115;
+          --good: #3fb950;
+          --bad: #ff7b72;
+          --warn: #d29922;
           --chip: #1a2540;
           --chip-fg: #cfe0ff;
           --winbg: linear-gradient(180deg, rgba(90, 169, 255, 0.08), rgba(90, 169, 255, 0.02));
@@ -268,7 +273,7 @@
         height: 1.6rem;
         border-radius: 50%;
         background: var(--accent);
-        color: #fff;
+        color: var(--on-accent);
         font-size: 0.85rem;
         font-weight: 700;
         flex: 0 0 auto;
@@ -416,7 +421,7 @@
       .badge {
         display: inline-block;
         background: var(--accent);
-        color: #fff;
+        color: var(--on-accent);
         padding: 2px 8px;
         border-radius: 6px;
         font-size: 0.78rem;
