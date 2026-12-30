@@ -401,7 +401,9 @@ class HtmlReporter(ReporterBase):
 
     # Reports show data from monitored sources, some of it as HTML, and that data can be hostile. This Content Security
     # Policy stops browsers from running scripts (including those in attributes and links), loading plugins and frames,
-    # submitting forms and changing the base of links. It applies only to what comes after it.
+    # submitting forms and changing the base of links. It applies only to what comes after it, so it must be the first
+    # element of <head>. It does not stop a tag left open in the data (e.g. <!--, <style> or <textarea>) from hiding the
+    # rest of the report.
     content_security_policy = (
         "script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
     )

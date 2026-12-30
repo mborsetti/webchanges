@@ -2522,7 +2522,9 @@ class WdiffDiffer(DifferBase):
     # --word-diff): this is fast (difflib.SequenceMatcher is quadratic in the worst case, and comparing all the words of
     # a document at once took seconds) and keeps a word from being matched with a common one on a distant line.
     # Whitespace separates words and is not compared (as in GNU wdiff and git), so a change of whitespace only (e.g. a
-    # blank line added) is not a change.
+    # blank line added) is not a change: the differ then returns nothing, with the verb 'changed,no_report', as the
+    # unified differ does. The steps are diff_lines(), which compares each block of changed lines with diff_words(),
+    # render_lines(), keep_context_lines() and, for Markdown, markdown_diff_to_html().
     _CJK = '぀-ヿ㐀-䶿一-鿿豈-﫿'  # Han and kana, which are written without spaces
     # A word is a Han or kana character; a run of other word characters, including inner '.', ',', ':', '/', '-' and
     # apostrophes (e.g. 2.50, 1,000, e-mail, don't); or any other character that is not whitespace (e.g. punctuation).
@@ -2717,7 +2719,8 @@ class WdiffDiffer(DifferBase):
 
         Changed words are put between markers on each line they span, the whitespace around them staying outside.
         With HTML data, the HTML has the markup of the new data: deleted tags are dropped and added ones kept as they
-        are, the markers going around text only (in the text, tags are marked as words).
+        are, the markers going around text only (in the text, tags are marked as words). Data that is neither HTML nor
+        Markdown is escaped in the HTML.
 
         :param segments: The segments (kind, text); see diff_words().
         :param text_markers: The text markers (start, end) of the '-' and '+' kinds.
@@ -2784,7 +2787,8 @@ class WdiffDiffer(DifferBase):
 
         :param lines: For each line of the diff, its text, its HTML and whether it has changes.
         :param contextlines: The number of context lines around each changed line.
-        :param range_info: Whether to mark each range of lines skipped with an ``@@ first...last @@`` line.
+        :param range_info: Whether to mark each range of lines skipped with an ``@@ first...last @@`` line. The numbers
+           are those of the lines of the diff, i.e. of the new data with the deleted lines added.
         :returns: The text and HTML diffs.
         """
         lines_to_keep: set[int] = set()
