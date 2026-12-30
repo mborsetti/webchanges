@@ -1,9 +1,9 @@
 # pragma: exclude file
 # Use of `assert` detected
 # ruff: noqa: S301
-"""Vendored tests for packaging.version.parse() from packaging v26.3 (released 03-Aug-26).
+"""Vendored tests for packaging.version.parse() from packaging v26.4 (released 23-Nov-26).
 
-Code at https://github.com/pypa/packaging/blob/929fd4b1410ac7ef61ef3f45b2f5d7e87711a9b5/tests/test_version.py
+Code at https://github.com/pypa/packaging/blob/19a13d0652ab358ac6be3f069a7fb2f1b304ac73/tests/test_version.py
 
 We make the "pretend" library optional, and skip the pickle backward-compatibility tests because their
 embedded pickle bytes reference ``packaging.version.Version`` rather than the vendored module path.
@@ -41,7 +41,6 @@ from webchanges._vendored.packaging_version import (  # noqa: E402
     NegativeInfinity,
     Version,
     _BaseVersion,
-    _TrimmedRelease,
     parse,
 )
 
@@ -975,6 +974,12 @@ class TestVersion:
         assert Version('2').micro == 0
 
     # Tests for replace() method
+    def test_replace_unknown_argument(self) -> None:
+        """Unknown keyword arguments are rejected, not silently ignored."""
+        v = Version('1.2.3')
+        with pytest.raises(TypeError):
+            v.__replace__(prerelease=('a', 1))  # ty:ignore[unknown-argument]
+
     def test_replace_no_args(self) -> None:
         """replace() with no arguments should return an equivalent version."""
         v = Version('1.2.3a1.post2.dev3+local')
@@ -1405,17 +1410,17 @@ def test_structures_shim_repr() -> None:
 
 
 def test_trimmed_release_hash_from_unhashed_version() -> None:
-    # Regression test for GH-1239: hashing a _TrimmedRelease built from a fresh
+    # Regression test for GH-1239: hashing a trimmed Version built from a fresh
     # Version must not raise AttributeError from the uncopied _hash_cache slot.
     v = Version('1.0')
-    tr = _TrimmedRelease(v)
+    tr = v._trim_release()
     assert hash(tr) == hash(v)
 
 
 def test_trimmed_release_hash_from_prehashed_version() -> None:
-    # Hashing a _TrimmedRelease built from a Version whose hash has already
+    # Hashing a trimmed Version built from a Version whose hash has already
     # been computed and cached must also work correctly.
     v = Version('1.0')
     _ = hash(v)  # Populate the hash cache on the source Version.
-    tr = _TrimmedRelease(v)
+    tr = v._trim_release()
     assert hash(tr) == hash(v)

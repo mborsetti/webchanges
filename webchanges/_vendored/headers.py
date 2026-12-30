@@ -1,7 +1,7 @@
 """
-Vendored version of the httpx2.Headers class from httpx2 v2.16.2 released on 2026-11-16
-https://github.com/pydantic/httpx2/releases/tag/v2.16.2.
-(code https://github.com/pydantic/httpx2/tree/781ea16caf2a5ade6e18b7504b3fe62fe902c4fa/src/httpx2/httpx2).
+Vendored version of the httpx2.Headers class from httpx2 v2.18.4 released on 2026-12-28
+https://github.com/pydantic/httpx2/releases/tag/v2.18.4.
+(code https://github.com/pydantic/httpx2/tree/f670ab0a5c6bf4a1485294497704d03d8cb6f8d6/src/httpx2/httpx2).
 
 Allows us to load this class in case neither httpx2 nor httpx is installed.
 """
@@ -35,7 +35,7 @@ from __future__ import annotations
 from collections.abc import ItemsView, Iterable, Iterator, KeysView, Mapping, MutableMapping, Sequence, ValuesView
 from typing import Any, Self, TypeVar, Union, overload
 
-# from https://github.com/pydantic/httpx2/blob/781ea16caf2a5ade6e18b7504b3fe62fe902c4fa/src/httpx2/httpx2/_types.py
+# from https://github.com/pydantic/httpx2/blob/f670ab0a5c6bf4a1485294497704d03d8cb6f8d6/src/httpx2/httpx2/_types.py
 HeaderTypes = Union[
     "Headers",
     Mapping[str, str],
@@ -47,7 +47,7 @@ HeaderTypes = Union[
 AnyStr = TypeVar("AnyStr", bytes, str)
 
 
-# from https://github.com/pydantic/httpx2/blob/781ea16caf2a5ade6e18b7504b3fe62fe902c4fa/src/httpx2/httpx2/_utils.py
+# from https://github.com/pydantic/httpx2/blob/f670ab0a5c6bf4a1485294497704d03d8cb6f8d6/src/httpx2/httpx2/_utils.py
 def to_str(value: str | bytes, encoding: str = "utf-8") -> str:
     return value if isinstance(value, str) else value.decode(encoding)
 
@@ -56,7 +56,7 @@ def to_bytes_or_str(value: str, match_type_of: AnyStr) -> AnyStr:
     return value if isinstance(match_type_of, str) else value.encode()  # ty:ignore[invalid-explicit-return]
 
 
-# from https://github.com/pydantic/httpx2/blob/781ea16caf2a5ade6e18b7504b3fe62fe902c4fa/src/httpx2/httpx2/_models.py
+# from https://github.com/pydantic/httpx2/blob/f670ab0a5c6bf4a1485294497704d03d8cb6f8d6/src/httpx2/httpx2/_models.py
 SENSITIVE_HEADERS = {"authorization", "proxy-authorization"}
 
 _T = TypeVar("_T")
@@ -103,15 +103,14 @@ class Headers(MutableMapping[str, str]):
 
         if isinstance(headers, Headers):
             self._list = list(headers._list)
-        elif isinstance(headers, Mapping):
-            for k, v in headers.items():
-                bytes_key = _normalize_header_key(k, encoding)
-                bytes_value = _normalize_header_value(v, encoding)
-                self._list.append((bytes_key, bytes_key.lower(), bytes_value))
         elif headers is not None:
-            for k, v in headers:
+            for k, v in headers.items() if isinstance(headers, Mapping) else headers:
                 bytes_key = _normalize_header_key(k, encoding)
-                bytes_value = _normalize_header_value(v, encoding)
+                try:
+                    bytes_value = _normalize_header_value(v, encoding)
+                except UnicodeEncodeError as exc:
+                    exc.reason += f" (header {k!r})"
+                    raise
                 self._list.append((bytes_key, bytes_key.lower(), bytes_value))
 
         self._encoding = encoding
