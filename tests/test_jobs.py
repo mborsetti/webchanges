@@ -1470,6 +1470,25 @@ def test_replace_deprecated_directives_leaves_current_ones_alone() -> None:
     assert directives == {'url': 'https://www.example.com', 'filters': 'html2text', 'proxy': 'https://proxy'}
 
 
+def test_deprecated_directives_in_job_defaults(caplog: pytest.LogCaptureFixture) -> None:
+    """Deprecated directives in job_defaults are accepted, with one warning, and applied to the jobs."""
+    job_defaults = {'all_jobs': {'filter': ['strip']}, 'url_jobs': {'json': True, 'http_proxy': 'http://proxy'}}
+    JobBase.validate_job_defaults(job_defaults)
+    assert [record.getMessage() for record in caplog.records] == [
+        "job_defaults 'all_jobs': Replacing deprecated directive 'filter' with 'filters'",
+        "job_defaults 'url_jobs': Replacing deprecated directive 'http_proxy' with 'proxy'",
+        "job_defaults 'url_jobs': Replacing deprecated directive 'json' with 'data_as_json'",
+    ]
+    caplog.clear()
+    config = cast('_Config', {'job_defaults': job_defaults})
+    job = JobBase.unserialize({'url': 'https://www.example.com'}).with_defaults(config)
+    assert (job.filters, job.data_as_json, job.proxy) == (['strip'], True, 'http://proxy')
+    job = JobBase.unserialize({'url': 'https://www.example.com', 'filters': ['sort']}).with_defaults(config)
+    assert job.filters == ['sort']
+    assert not caplog.records
+    assert job_defaults['all_jobs'] == {'filter': ['strip']}
+
+
 def test_deprecated_filter_directive_in_job() -> None:
     job = JobBase.unserialize({'url': 'https://www.example.com', 'filter': 'html2text'})
     assert job.filters == 'html2text'

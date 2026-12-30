@@ -591,6 +591,31 @@ def test_markdown_reporter_new_job_reports_content() -> None:
     assert '@@' not in out
 
 
+@pytest.mark.parametrize('report_new', [True, False])
+@pytest.mark.parametrize('kind', ['html', 'markdown', 'text'])
+def test_report_new(kind: str, report_new: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The content of a new job is reported only if report_new is true, but that of a job being tested always is."""
+    test_report = Report(UrlwatchTest())  # ty:ignore[invalid-argument-type]
+    test_report.job_states = []
+    config = cast('dict[str, Any]', test_report.config['report'])[kind]
+    monkeypatch.setitem(config, 'report_new', report_new)
+    for name, add in (('first', test_report.new), ('second', test_report.new)):
+        job = JobBase.unserialize({'url': f'https://example.com/{name}', 'name': f'{name} job'})
+        job_state = JobState(None, job)  # ty:ignore[invalid-argument-type]
+        job_state.new_data = f'content of the {name}'
+        job_state.new_mime_type = 'text/plain'
+        add(job_state)
+    test_report.job_states[1].verb = 'test'  # ty:ignore[invalid-assignment]
+    monkeypatch.setattr(test_report, 'get_filtered_job_states', lambda job_states: job_states)
+    reporter = ReporterBase.__subclasses__[kind](
+        test_report, config, test_report.job_states, 1.0, [], test_report.config['differ_defaults']
+    )
+    out = '\n'.join(reporter.submit())
+    assert 'first job' in out
+    assert ('content of the first' in out) is report_new
+    assert 'content of the second' in out
+
+
 def test_markdown_reporter_code_span_diff_headers() -> None:
     """The header and range lines of a unified diff become code spans, closed before the line break."""
     from webchanges.reporters import MarkdownReporter

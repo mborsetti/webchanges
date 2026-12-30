@@ -575,6 +575,9 @@ class HtmlReporter(ReporterBase):
                 return f'<span style="font-family:monospace;white-space:pre-wrap">{data.replace("<br>\n", "\n")}</span>'
             return data
 
+        if job_state.verb == 'new' and not self.get_base_config(self.report)['report_new']:
+            return '...'
+
         if job_state.verb in ('new', 'test'):
             return _format_for_return(str(job_state.new_data))
 
@@ -708,6 +711,9 @@ class TextReporter(ReporterBase):
 
         if job_state.verb == 'unchanged,error_ended':
             return f'{job_state.old_error_data.get("type")} fixed; content unchanged.'
+
+        if job_state.verb == 'new' and not self.get_base_config(self.report)['report_new']:
+            return None
 
         if job_state.verb in ('new', 'test'):
             return str(job_state.new_data)
@@ -964,6 +970,9 @@ class MarkdownReporter(ReporterBase):
 
         if job_state.verb == 'unchanged,error_ended':
             return f'_{job_state.old_error_data.get("type")} fixed; content unchanged._'
+
+        if job_state.verb == 'new' and not self.get_base_config(self.report)['report_new']:
+            return None
 
         if job_state.verb in ('new', 'test'):
             return str(job_state.new_data)

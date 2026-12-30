@@ -104,10 +104,12 @@ DEPRECATED_DIRECTIVES: dict[str, str] = {
 }
 
 
-def replace_deprecated_directives(directives: dict[str, Any]) -> None:
+def replace_deprecated_directives(directives: dict[str, Any], where: str = '', warn: bool = True) -> None:
     """Renames any deprecated job directive to the directive replacing it, modifying the dict in place.
 
-    :param directives: The job's directives (e.g. as read from the YAML jobs file).
+    :param directives: The job's directives (e.g. as read from the YAML jobs file), or those of a job_defaults section.
+    :param where: Where the directives are, for the warning; the job if blank.
+    :param warn: Whether to log a warning for each directive renamed.
     """
     if 'https_proxy' in directives:
         # Both legacy directives map onto 'proxy', which is scheme-agnostic; 'https_proxy' takes precedence.
@@ -115,9 +117,9 @@ def replace_deprecated_directives(directives: dict[str, Any]) -> None:
 
     for old, new in DEPRECATED_DIRECTIVES.items():
         if old in directives:
-            logger.warning(
-                "Job %s: Replacing deprecated directive '%s' with '%s'", directives.get('index_number'), old, new
-            )
+            if warn:
+                where = where or f'Job {directives.get("index_number")}'
+                logger.warning("%s: Replacing deprecated directive '%s' with '%s'", where, old, new)
             directives[new] = directives.pop(old)
 
 
@@ -363,7 +365,8 @@ class JobBase(metaclass=TrackSubClasses):
 
         The names in each section must be directives that with_defaults() applies to at least one of the kinds of jobs
         that the section applies to, including those defined in hooks.py; the values are then checked against the
-        directives of the url, browser and command jobs (see :py:meth:`validate_defaults`).
+        directives of the url, browser and command jobs (see :py:meth:`validate_defaults`). Deprecated names are
+        accepted, with a warning.
 
         :param job_defaults: The job_defaults of the configuration, with headers and cookies already formatted.
         :raises ValueError: If a directive is unrecognized, cannot be set in job_defaults, or has a wrong value.
@@ -373,10 +376,13 @@ class JobBase(metaclass=TrackSubClasses):
         # the registry holds classes (it is typed as holding instances)
         kinds = [cast('type[JobBase]', job_class) for kind, job_class in JobBase.__subclasses__.items() if kind]
         sections = {f'{job_class.__kind__}_jobs': job_class for job_class in (UrlJob, BrowserJob, ShellJob)}
+        job_defaults = {section: dict(job_defaults.get(section) or {}) for section in ('all_jobs', *sections)}
+        for section, directives in job_defaults.items():
+            replace_deprecated_directives(directives, f"job_defaults '{section}'")
         for section in ('all_jobs', *sections):
             job_classes = kinds if section == 'all_jobs' else [c for c in kinds if issubclass(c, sections[section])]
             optional = {name for job_class in job_classes for name in job_class.__optional__}
-            for name in job_defaults.get(section) or {}:
+            for name in job_defaults[section]:
                 if name.startswith('_') or name in optional:  # a remark, or a directive that can be defaulted
                     continue
                 if any(name in job_class.__required__ for job_class in job_classes):
@@ -389,8 +395,8 @@ class JobBase(metaclass=TrackSubClasses):
                     'to the documentation.'
                 )
         for section, job_class in sections.items():
-            job_class.validate_defaults(job_defaults.get(section), section)
-            job_class.validate_defaults(job_defaults.get('all_jobs'), 'all_jobs')
+            job_class.validate_defaults(job_defaults[section], section)
+            job_class.validate_defaults(job_defaults['all_jobs'], 'all_jobs')
 
     @classmethod
     def unserialize(cls, data: dict, filenames: list[Path] | None = None) -> JobBase:
@@ -658,6 +664,9 @@ class JobBase(metaclass=TrackSubClasses):
         :param defaults: The default Job parameters.
         """
         if isinstance(defaults, dict):
+            if not DEPRECATED_DIRECTIVES.keys().isdisjoint(defaults):
+                defaults = dict(defaults)
+                replace_deprecated_directives(defaults, warn=False)  # warned about by validate_job_defaults()
             for key, value in defaults.items():
                 if key in self.__optional__:
                     attribute = getattr(self, key, None)

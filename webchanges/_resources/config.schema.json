@@ -107,6 +107,11 @@
           "description": "Send an abbreviated report (suppresses details, footer, and line_length).",
           "default": false
         },
+        "report_new": {
+          "type": "boolean",
+          "description": "Show the content of new jobs, i.e. those run for the first time. If false, only that they are new.",
+          "default": true
+        },
         "separate": {
           "type": "boolean",
           "description": "Send a separate report for each job instead of a single combined report.",
@@ -122,14 +127,19 @@
       "additionalProperties": false,
       "properties": {
         "diff": {
-          "enum": ["unified", "table"],
-          "description": "Deprecated; specify a differ in the job instead.",
+          "enum": ["unified", "table", "unified-unescaped"],
+          "description": "Deprecated; specify a differ in the job instead. 'unified-unescaped' (from urlwatch) is the same as 'unified'.",
           "default": "unified",
           "deprecated": true
         },
         "footer": {
           "type": "boolean",
           "description": "Show a footer listing the number of jobs and elapsed time.",
+          "default": true
+        },
+        "report_new": {
+          "type": "boolean",
+          "description": "Show the content of new jobs, i.e. those run for the first time. If false, only that they are new.",
           "default": true
         },
         "separate": {
@@ -165,6 +175,11 @@
           "type": "boolean",
           "description": "Send an abbreviated report (suppresses details and footer).",
           "default": false
+        },
+        "report_new": {
+          "type": "boolean",
+          "description": "Show the content of new jobs, i.e. those run for the first time. If false, only that they are new.",
+          "default": true
         },
         "separate": {
           "type": "boolean",
@@ -472,7 +487,7 @@
           "default": ""
         },
         "title": {
-          "type": "string",
+          "type": ["string", "null"],
           "deprecated": true,
           "description": "DEPRECATED: Replace key with 'subject'."
         },
@@ -822,6 +837,11 @@
           "type": "boolean",
           "description": "If true, deliver the notification without sound.",
           "default": false
+        },
+        "monospace": {
+          "type": "boolean",
+          "deprecated": true,
+          "description": "DEPRECATED: From urlwatch; has no effect, as reports are sent in Markdown."
         }
       }
     },

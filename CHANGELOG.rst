@@ -65,6 +65,8 @@ Added
 * Browser jobs: Documented the ``WEBCHANGES_BROWSER_PATH`` environment variable, which sets the browser executable for
   every browser job; a job's ``executable_path`` takes precedence over it. A leading ``~`` in either is now expanded
   to the home directory.
+* Reports: The new sub-directive ``report_new`` of the ``text``, ``html`` and ``markdown`` :ref:`reports <reports>`,
+  when set to false, leaves out the content of new jobs. It is compatible with :program:`urlwatch` 2.30.
 
 Changed
 ```````
@@ -88,6 +90,9 @@ Fixed
 * ``wdiff`` differ: Much faster when a large block of lines changes. Markdown links whose URL has parentheses and
   linked images are now kept whole.
 * ``unified`` differ: Links in HTML data are no longer garbled in HTML reports.
+* Upgrading from :program:`urlwatch`: The configuration file that it creates, with all of its directives, is no longer
+  rejected (tested with versions 2.28 to 2.30), nor is ``diff: unified-unescaped``. The old names of directives, such as
+  ``filter``, are now accepted also in ``job_defaults``. See :ref:`upgrading_changes`.
 
 Security
 ````````

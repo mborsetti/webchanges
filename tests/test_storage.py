@@ -251,6 +251,42 @@ def test_legacy_urlwatch_reporters(
     assert f"Reporter '{name}' of the configuration file" in caplog.text
 
 
+@pytest.mark.parametrize('file', sorted(data_path.glob('urlwatch-*.yaml')), ids=lambda f: f.stem)
+def test_urlwatch_config_file(file: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """The configuration file that urlwatch creates is loaded, with nothing in it unrecognized."""
+    config_path = tmp_path / 'config.yaml'
+    config_path.write_bytes(file.read_bytes())
+    config_storage = YamlConfigStorage(config_path)
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', RuntimeWarning)  # 'Found unrecognized directive(s)' is a RuntimeWarning
+        with caplog.at_level(logging.WARNING, logger='webchanges.storage._yaml'):
+            config_storage.load()
+    report = config_storage.config['report']
+    assert cast('dict[str, Any]', report['gotify'])['subject'] == ''
+    assert 'monospace' not in report['telegram']
+    # the content of new jobs is not reported by urlwatch 2.30 unless requested, and never was before
+    assert report['html']['report_new'] is (file.stem != 'urlwatch-2.30')
+    assert not caplog.records
+
+
+def test_urlwatch_directives_replaced(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Values that urlwatch accepts are used as their equivalent, or flagged if they have none."""
+    overrides = {
+        'report': {
+            'html': {'diff': 'unified-unescaped'},
+            'gotify': [{'title': 'a title'}, {'title': None}],
+            'telegram': {'monospace': True},
+        }
+    }
+    config_storage = YamlConfigStorage(_write_config(tmp_path, overrides))
+    with caplog.at_level(logging.WARNING, logger='webchanges.storage._yaml'):
+        config_storage.load()
+    report = config_storage.config['report']
+    assert report['html']['diff'] == 'unified'
+    assert [config['subject'] for config in cast('list[dict[str, Any]]', report['gotify'])] == ['a title', '']
+    assert "Directive 'monospace' of reporter 'telegram'" in caplog.text
+
+
 def _write_config(tmp_path: Path, overrides: dict) -> Path:
     """Deep-merge overrides onto the test config.yaml baseline and write to tmp_path/config.yaml."""
     base = YamlConfigStorage(config_file).parse(config_file)

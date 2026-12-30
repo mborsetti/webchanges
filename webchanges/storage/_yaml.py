@@ -157,6 +157,36 @@ class YamlConfigStorage(BaseYamlFileStorage):
             defaults['markdown'] = True
         return defaults
 
+    def replace_legacy_directives(self, config: _Config) -> None:
+        """Replace the directives of the reports and reporters that have another name, or no effect, in webchanges.
+
+        The configuration file that urlwatch creates has all of its directives, each with its default value, so these
+        are found even in the files of those who don't use them.
+
+        :param config: The configuration, modified in place.
+        """
+        report = cast('dict[str, Any]', config.get('report') or {})
+        for email_config in reporter_configs(report, 'email'):
+            smtp_config = email_config.get('smtp', {})
+            if 'utf-8' in smtp_config:
+                smtp_config['utf_8'] = smtp_config.pop('utf-8')
+        for gotify_config in reporter_configs(report, 'gotify'):
+            if isinstance(gotify_config, dict) and 'title' in gotify_config:
+                title = gotify_config.pop('title')
+                if title is not None:  # null is urlwatch's default, for no title
+                    gotify_config.setdefault('subject', title)
+        for telegram_config in reporter_configs(report, 'telegram'):
+            if isinstance(telegram_config, dict) and telegram_config.pop('monospace', False):
+                logger.warning(
+                    "Directive 'monospace' of reporter 'telegram' in the configuration file %s (from urlwatch) has no "
+                    'effect, as reports are sent in Markdown',
+                    self.filename,
+                )
+        html_config = report.get('html')
+        if isinstance(html_config, dict) and html_config.get('diff') == 'unified-unescaped':
+            logger.info("Using 'diff: unified-unescaped' of report 'html' (from urlwatch) as 'unified'")
+            html_config['diff'] = 'unified'
+
     def fill_legacy_reporters(self, config: _Config) -> None:
         """Fill in the defaults of the urlwatch reporters (LEGACY_REPORTERS) found; warn about those enabled.
 
@@ -304,17 +334,7 @@ class YamlConfigStorage(BaseYamlFileStorage):
         if config:
             self.replace_none_keys(config)
 
-            # Fix change in key spelling (the email reporter may be configured more than once)
-            for email_config in reporter_configs(config.get('report', {}), 'email'):
-                smtp_config = cast('dict[str, Any]', email_config.get('smtp', {}))
-                if 'utf-8' in smtp_config:
-                    smtp_config['utf_8'] = smtp_config.pop('utf-8')
-            # The gotify reporter's message title was mistakenly named 'title' instead of 'subject' in DEFAULT_CONFIG
-            for gotify_config in reporter_configs(config.get('report', {}), 'gotify'):
-                if isinstance(gotify_config, dict) and 'title' in gotify_config:
-                    title = gotify_config.pop('title')
-                    gotify_config.setdefault('subject', title)
-
+            self.replace_legacy_directives(config)
             self.fill_legacy_reporters(config)
             self.normalize_reporter_lists(config)
             self.check_for_unrecognized_keys(config)

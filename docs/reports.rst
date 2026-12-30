@@ -32,8 +32,12 @@ Optional sub-directives
 * ``line_length``: The maximum length of each line in characters; defaults to 75 (integer). Ignored if ``minimal`` is
   true.
 * ``minimal``: An abbreviated report version (true/false); defaults to false.
+* ``report_new``: Show the content of new jobs, i.e. those run for the first time (true/false); defaults to true. If
+  false, the report only says that they are new.
 * ``separate``: Send a separate report for each job instead of a single combined report (true/false); defaults to false.
 
+.. versionadded:: NEXT
+   The sub-directive ``report_new``.
 
 
 .. _html:
@@ -78,6 +82,8 @@ Optional sub-directives
 ~~~~~~~~~~~~~~~~~~~~~~~
 * ``diff``: Deprecated; specify a :ref:`differ <differs>` in the job instead.
 * ``footer``: Show footer listing number of jobs and elapsed time (true/false); defaults to true.
+* ``report_new``: Show the content of new jobs, i.e. those run for the first time (true/false); defaults to true. If
+  false, the report only says that they are new.
 * ``separate``: Send a separate report for each job instead of a single combined report (true/false); defaults to false.
 * ``title``: The document's title. Use ``{count}`` for the number of reports, ``{jobs}`` for the title of jobs
   reported, and {jobs_files} for a space followed by the name of the jobs file(s) used within parenthesis, stripped
@@ -86,6 +92,9 @@ Optional sub-directives
 
 .. versionchanged:: 3.21
    Deprecated the sub-directive ``diff``.
+
+.. versionadded:: NEXT
+   The sub-directive ``report_new``.
 
 
 .. _markdown:
@@ -101,4 +110,9 @@ Optional sub-directives
 * ``footer``: Show footer listing number of jobs and elapsed time (true/false); defaults to true. Ignored if
   ``minimal`` is true.
 * ``minimal``: An abbreviated report version (true/false); defaults to false.
+* ``report_new``: Show the content of new jobs, i.e. those run for the first time (true/false); defaults to true. If
+  false, the report only says that they are new.
 * ``separate``: Send a separate report for each job instead of a single combined report (true/false); defaults to false.
+
+.. versionadded:: NEXT
+   The sub-directive ``report_new``.

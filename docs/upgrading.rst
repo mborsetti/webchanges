@@ -169,6 +169,10 @@ of ignoring it, so that a typo cannot go unnoticed.)
      - In :program:`webchanges`
    * - ``urlwatch --tags work home``
      - ``webchanges --tags work,home``: separate tags with commas (see :ref:`tags_cli`).
+   * - ``useragent``, ``browser``, ``wait_for``, or ``wait_until`` with ``networkidle0`` or ``networkidle2``, in
+       ``job_defaults``
+     - Use the :program:`webchanges` name (see the table below) in :ref:`job_defaults <job_defaults>`, and
+       ``networkidle``. These names still work in a job.
    * - ``hooks.py`` custom code
      - Replace every ``urlwatch`` import with the same import from ``webchanges``, then adapt your classes to the
        :ref:`hooks API <hooks>`: for example, a filter's ``filter()`` method receives the data's media type and returns
@@ -177,7 +181,7 @@ of ignoring it, so that a typo cannot go unnoticed.)
 Renamed names that still work
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 These names were changed for clarity, or replaced by a more capable equivalent. The old ones keep working (most print a
-deprecation warning), so you can update them when convenient:
+deprecation warning), including in ``job_defaults`` unless listed above, so you can update them when convenient:
 
 .. list-table::
    :header-rows: 1
@@ -229,6 +233,8 @@ deprecation warning), so you can update them when convenient:
        standard input
    * - ``gotify`` sub-directive ``title``
      - ``subject``
+   * - ``diff: unified-unescaped`` (``html`` report)
+     - ``diff: unified``, which shows HTML as such only if the data is HTML or Markdown (see :ref:`html`)
 
 Behavior that differs
 ~~~~~~~~~~~~~~~~~~~~~
@@ -243,8 +249,10 @@ None of these need an edit, but they change what you see:
 * The database keeps the latest 4 snapshots of each job. To keep them all, as :program:`urlwatch` does, set
   :ref:`max_snapshots <database_max_snapshots>` to 0 in ``config.yaml`` or run with ``--max-snapshots 0``.
 * Jobs in reports are sorted alphabetically by name.
-* The ``telegram`` reporter's ``monospace`` sub-directive has no effect, as reports are sent in Markdown; it is
-  reported as unrecognized.
+* Reports include the content of new jobs. To leave it out, as :program:`urlwatch` does by default, set ``report_new``
+  to false for each type of :ref:`report <reports>`. The configuration file created by :program:`urlwatch` 2.30 has it
+  set to false.
+* The ``telegram`` reporter's ``monospace`` sub-directive has no effect, as reports are sent in Markdown.
 * TLS certificates are verified against the operating system's certificate store (OpenSSL's on Linux) instead of
   ``certifi``'s. If a job fails with a certificate error, point ``SSL_CERT_FILE`` at the certificates to trust.
 * The ``xmpp`` reporter uses the ``slixmpp`` package instead of ``aioxmpp``; install it with

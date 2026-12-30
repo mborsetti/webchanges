@@ -103,6 +103,12 @@ def test_config_data_is_valid() -> None:
     assert schema_errors(CONFIG_VALIDATOR, config) == []
 
 
+@pytest.mark.parametrize('file', sorted(data_path.glob('urlwatch-*.yaml')), ids=lambda f: f.stem)
+def test_urlwatch_config_is_valid(file: Path) -> None:
+    """The configuration file that urlwatch creates is valid."""
+    assert schema_errors(CONFIG_VALIDATOR, yaml.safe_load(file.read_text(encoding='utf-8'))) == []
+
+
 @pytest.mark.parametrize(
     'file', [*sorted(data_path.glob('jobs*.yaml')), data_path.joinpath('docs_hooks_jobs.yaml')], ids=lambda f: f.name
 )

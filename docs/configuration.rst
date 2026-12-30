@@ -113,9 +113,11 @@ Here is an example configuration that reports using UTC timezone on standard out
        footer: true
        line_length: 75
        minimal: false
+       report_new: true
        separate: false
      html:
        diff: unified  # Deprecated; specify a :ref:`differs <differs>` in the job
+       report_new: true
        separate: true
      email:  # This is the email reporter
        enabled: true
@@ -139,6 +141,7 @@ Here is an example configuration that reports using UTC timezone on standard out
        minimal: false
        details: true
        footer: true
+       report_new: true
        separate: false
 
 Configuration options for reports is described in :ref:`reports <reports>`.

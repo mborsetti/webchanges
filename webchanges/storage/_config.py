@@ -46,12 +46,14 @@ class _ConfigReportText(TypedDict):
     details: bool
     footer: bool
     minimal: bool
+    report_new: bool
     separate: bool
 
 
 class _ConfigReportHtml(TypedDict):
     diff: Literal['unified', 'table']
     footer: bool
+    report_new: bool
     separate: bool
     title: str
 
@@ -60,6 +62,7 @@ class _ConfigReportMarkdown(TypedDict):
     details: bool
     footer: bool
     minimal: bool
+    report_new: bool
     separate: bool
 
 
@@ -336,11 +339,13 @@ DEFAULT_CONFIG: _Config = {
             'footer': True,
             'line_length': 75,
             'minimal': False,
+            'report_new': True,  # whether the content of new jobs is sent
             'separate': False,
         },
         'html': {
             'diff': 'unified',  # 'unified' or 'table'
             'footer': True,
+            'report_new': True,  # whether the content of new jobs is sent
             'separate': False,
             'title': f'[{__project_name__}] {{count}} changes{{jobs_files}}: {{jobs}}',
         },
@@ -348,6 +353,7 @@ DEFAULT_CONFIG: _Config = {
             'details': True,  # whether the diff is sent
             'footer': True,
             'minimal': False,
+            'report_new': True,  # whether the content of new jobs is sent
             'separate': False,
         },
         # the directives below control 'reporters', i.e. where a report is displayed and/or sent
